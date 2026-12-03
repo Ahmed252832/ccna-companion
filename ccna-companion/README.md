@@ -43,7 +43,7 @@ To build an APK from a configured environment:
 .\gradlew.bat assembleDebug
 ```
 
-The APK is generated at `app\build\outputs\apk\debug\app-debug.apk` after a successful build. The current debug APK is at `E:\CCNA-Companion\releases\CCNA_Companion_v3_10\CCNA_Companion_v3_10_debug.apk`. Earlier APKs remain in their versioned deliverable folders.
+The APK is generated at `app\build\outputs\apk\debug\app-debug.apk` after a successful build. The current debug APK is at `E:\CCNA-Companion\releases\CCNA_Companion_v3_10\CCNA_Companion_v3_10_debug.apk`. Earlier APKs remain in their versioned release folders.
 
 ## Local checks
 
@@ -52,7 +52,7 @@ node test\smoke.cjs
 node test\accounts.cjs
 ```
 
-The smoke test checks topic-only video lists and direct watch links, quick study links after timer start and pause, all 80 study-preference options, migration of old selections, starting at a v2.0 card, setup, language switching, lesson progression, roadmap, library, quizzes, flashcard self-grading, review dates, adaptive priorities, the weighted mock's save, expiry, score and answer review, reminder preferences, and local persistence. A debug APK was built with JDK 17 and Android SDK Platform 34 installed temporarily under `E:\CCNA-Companion\toolchain\android-build`.
+The smoke test checks topic-only video lists and direct watch links, quick study links after timer start and pause, all 80 study-preference options, migration of old selections, starting at a v2.0 card, setup, language switching, lesson progression, roadmap, library, quizzes, flashcard self-grading, review dates, adaptive priorities, the weighted mock's save, expiry, score and answer review, reminder preferences, and local persistence. A debug APK was built with JDK 17 and Android SDK Platform 34 available under `E:\CCNA-Companion\toolchain\android-build`.
 
 The APK was installed on an Android 14 emulator. Setup, Bangla/English switching, light/dark mode, lesson completion, the v2.0 resource filter, in-app YouTube playback and notes, and saved progress after relaunch worked in the first-version test. A one-minute timer counted 12 seconds while the app was open, paused on Home, and showed overtime both on the timer and beside the lesson. Time spent viewing notes inside the app was counted. After a force-stop and relaunch, Android's alarm list again contained the study reminder. The second-version Practice screen displayed five-question sessions and answer feedback in the emulator.
 
