@@ -1,0 +1,6 @@
+{
+  "project_id": "ccna-companion",
+  "auth": {
+    "site_url": "https://ccna-companion-standalone.vercel.app"
+  }
+}

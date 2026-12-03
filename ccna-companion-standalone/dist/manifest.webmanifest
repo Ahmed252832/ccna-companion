@@ -1,0 +1,10 @@
+{
+  "name": "CCNA Companion Web",
+  "short_name": "CCNA Study",
+  "description": "A bilingual CCNA study roadmap and practice companion.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1724",
+  "theme_color": "#103b68",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

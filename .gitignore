@@ -1,0 +1,11 @@
+**/.gradle/
+**/build/
+**/.npm-cache/
+**/.vercel/
+**/.openai/
+**/.env*
+**/local.properties
+**/node_modules/
+**/*.iml
+toolchain/
+history/

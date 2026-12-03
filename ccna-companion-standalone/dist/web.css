@@ -1,0 +1,18 @@
+@media (min-width: 850px) {
+  body {background:radial-gradient(circle at 8% 0%,#164b77 0,#0e2237 32%,var(--bg) 68%) fixed}
+  .shell {max-width:980px}
+  .top {margin-top:24px;border-radius:28px;padding:28px 36px 34px}
+  .main {padding:27px 26px 20px}
+  .tabs {max-width:980px;border-radius:18px 18px 0 0}
+  .top h1 {font-size:38px}
+  .card {padding:24px}
+  .list-card {padding:18px 20px}
+}
+.web-video-overlay {position:fixed;inset:0;z-index:30;background:#06111bda;display:grid;place-items:center;padding:18px}
+.web-video-dialog {width:min(100%,900px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 20px 80px #0008}
+.web-video-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.web-video-bar h2 {font-size:18px;margin:0}
+.web-video-bar .plain {min-width:88px}
+.web-video-frame {width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.web-video-fallback {display:inline-block;margin-top:12px;color:var(--blue);font-weight:700}
+@media (max-width: 600px) {.web-video-overlay {padding:8px}.web-video-dialog {padding:10px}.web-video-bar h2 {font-size:15px}}

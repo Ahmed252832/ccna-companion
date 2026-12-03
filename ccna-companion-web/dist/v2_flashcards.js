@@ -1,0 +1,192 @@
+// Original bilingual review cards for the 13 CCNA 200-301 v2.0 supplement topics.
+// Source concepts were checked against Cisco's published objectives and vendor
+// documentation. These are study prompts, not copied exam questions.
+// Each row: English question, English answer, Bangla question, Bangla answer.
+const V2_FLASH_ROWS = {
+  'v2-cables': [
+    ['A link is up but has late collisions. What should you compare first?','Speed and duplex at both ends.','লিংক up, কিন্তু late collision আছে। আগে কী মিলাবে?','দুই পাশের speed ও duplex।'],
+    ['Which test estimates the location of a fault in a copper cable?','Time-domain reflectometry (TDR).','Copper cable-এর fault কত দূরে, কোন পরীক্ষা জানায়?','Time-domain reflectometry (TDR)।'],
+    ['What is the usual maximum channel length for twisted-pair Ethernet?','100 meters, including patch cords.','Twisted-pair Ethernet channel সাধারণত সর্বোচ্চ কত দীর্ঘ?','Patch cord-সহ ১০০ মিটার।'],
+    ['A fiber link is down. Which optical reading should you compare with the module specification?','Received optical power.','Fiber link down হলে module specification-এর সঙ্গে কোন reading মিলাবে?','Received optical power।'],
+    ['What is the basic purpose of an Ethernet cable pinout?','It maps transmit and receive wire pairs to connector pins.','Ethernet cable pinout-এর মূল কাজ কী?','Transmit ও receive pair কোন pin-এ যাবে তা নির্ধারণ করা।'],
+    ['When can a straight-through cable work where a crossover was once required?','When the ports support Auto-MDIX.','আগে crossover লাগত এমন জায়গায় straight-through কখন চলতে পারে?','Port-এ Auto-MDIX থাকলে।'],
+    ['Increasing CRC errors point you toward which layer first?','The physical link: cable, connector, interference, optic, or duplex.','CRC error বাড়লে আগে কোন স্তরে সমস্যা খুঁজবে?','Physical link: cable, connector, interference, optic বা duplex।'],
+    ['A fiber link works in one direction only. Name one physical cause.','A damaged strand, reversed polarity, or failed transmitter/receiver.','Fiber link একদিকে কাজ করলে একটি physical কারণ বলো।','ক্ষতিগ্রস্ত strand, উল্টো polarity অথবা transmitter/receiver fault।'],
+    ['What does administratively down suggest about an interface?','It is disabled by configuration, commonly with shutdown.','Interface administratively down মানে কী বোঝায়?','Configuration দিয়ে বন্ধ করা হয়েছে, সাধারণত shutdown দিয়ে।'],
+    ['Why is the cable category alone insufficient to choose a long link?','The Ethernet standard and transceiver determine supported distance.','দীর্ঘ link-এর জন্য শুধু cable category জানলেই হয় না কেন?','Ethernet standard ও transceiver সমর্থিত দূরত্ব নির্ধারণ করে।'],
+    ['Which command family shows interface errors and duplex on Cisco IOS?','show interfaces.','Cisco IOS-এ interface error ও duplex দেখতে কোন command family?','show interfaces।'],
+    ['After clearing error counters, what confirms a continuing fault?','The error counters rise again while traffic flows.','Error counter clear করার পরে চলমান fault কীভাবে বুঝবে?','Traffic চলার সময় counter আবার বাড়ে।']
+  ],
+  'v2-client': [
+    ['A Windows client has 169.254.x.x after requesting DHCP. What should you check?','Whether it can reach and receive a reply from a DHCP server.','Windows client DHCP চেয়ে 169.254.x.x পেয়েছে। কী দেখবে?','DHCP server-এ request পৌঁছে reply আসছে কি না।'],
+    ['Two IPv4 hosts have addresses in different subnets but no router. Can they communicate directly?','No; they need a working route or gateway.','দুই IPv4 host ভিন্ন subnet-এ, router নেই। সরাসরি যোগাযোগ হবে?','না; কাজ করা route বা gateway লাগবে।'],
+    ['A client reaches an IP address but not its hostname. What service should you test?','DNS resolution.','Client IP address-এ পৌঁছায়, কিন্তু hostname-এ নয়। কী পরীক্ষা করবে?','DNS resolution।'],
+    ['Which IPv6 message advertises a prefix for SLAAC?','A router advertisement (RA).','SLAAC-এর prefix কোন IPv6 message জানায়?','Router advertisement (RA)।'],
+    ['Which IPv6 address scope is normally used as a local default gateway?','The router link-local address.','IPv6-তে local default gateway হিসেবে সাধারণত কোন address থাকে?','Router-এর link-local address।'],
+    ['Does every SLAAC client derive its address from its MAC with modified EUI-64?','No; many clients use stable or temporary privacy identifiers.','সব SLAAC client কি MAC থেকে modified EUI-64 address বানায়?','না; অনেক client stable বা temporary privacy identifier ব্যবহার করে।'],
+    ['Which Windows command shows full IP, gateway, and DNS settings?','ipconfig /all.','Windows-এ IP, gateway ও DNS বিস্তারিত কোন command-এ দেখবে?','ipconfig /all।'],
+    ['Which Linux commands show addresses and routes?','ip address and ip route.','Linux-এ address ও route কোন command-এ দেখবে?','ip address এবং ip route।'],
+    ['A Wi-Fi client sees the SSID but cannot join. What should you verify before IP troubleshooting?','Security mode and passphrase.','Wi-Fi client SSID দেখে, কিন্তু join হয় না। IP দেখার আগে কী মিলাবে?','Security mode ও passphrase।'],
+    ['Several nearby Wi-Fi networks use overlapping channels. What symptom can result?','Interference and reduced throughput.','কাছাকাছি Wi-Fi network overlapping channel ব্যবহার করলে কী হতে পারে?','Interference ও throughput কমে যাওয়া।'],
+    ['What is the first reachability target after checking the local IP configuration?','The local default gateway.','Local IP configuration দেখার পর প্রথমে কাকে ping করবে?','Local default gateway-কে।'],
+    ['A wired client shows no link light. Should DNS be the first investigation?','No; check cable, port, and interface state first.','Wired client-এ link light নেই। আগে DNS দেখবে?','না; আগে cable, port ও interface state দেখবে।']
+  ],
+  'v2-dhcp': [
+    ['What is the normal order of the four initial DHCPv4 messages?','Discover, Offer, Request, Acknowledge.','DHCPv4-এর প্রথম চারটি message-এর ক্রম কী?','Discover, Offer, Request, Acknowledge।'],
+    ['Why is a relay needed when the DHCP server is on another subnet?','The initial client broadcast is not normally forwarded by routers.','DHCP server ভিন্ন subnet-এ থাকলে relay কেন লাগে?','Client-এর প্রথম broadcast router সাধারণত forward করে না।'],
+    ['On which router interface is ip helper-address placed?','The interface receiving requests from DHCP clients.','Router-এর কোন interface-এ ip helper-address বসে?','যে interface client-এর DHCP request পায়।'],
+    ['Which value helps a remote DHCP server choose the client subnet pool?','The relay agent address (giaddr).','Remote DHCP server client subnet-এর pool কী দেখে বেছে নেয়?','Relay agent address (giaddr)।'],
+    ['Which Cisco command shows addresses currently leased by a router DHCP server?','show ip dhcp binding.','Router DHCP server-এর দেওয়া lease কোন Cisco command-এ দেখবে?','show ip dhcp binding।'],
+    ['Which Cisco command shows pool utilization and available addresses?','show ip dhcp pool.','Pool-এ কত address ব্যবহৃত বা ফাঁকা, কোন command-এ দেখবে?','show ip dhcp pool।'],
+    ['Why exclude the router gateway address from a DHCP pool?','To prevent the server assigning that fixed address to a client.','Router gateway address pool থেকে exclude করবে কেন?','ওই fixed address যেন client-কে না দেয়।'],
+    ['Clients receive no offers despite a correct relay. Name one server-side check.','Check that the server has a matching pool with free addresses.','Relay ঠিক, কিন্তু client offer পাচ্ছে না। Server-এ কী দেখবে?','সঠিক subnet-এর pool ও ফাঁকা address আছে কি না।'],
+    ['What does ip address dhcp do on a Cisco router interface?','Makes that interface a DHCP client.','Cisco interface-এ ip address dhcp দিলে কী হয়?','ওই interface DHCP client হয়।'],
+    ['Which DHCP option tells clients their default gateway?','The default-router option.','Client-এর default gateway কোন DHCP option দেয়?','default-router option।'],
+    ['A client has an old or wrong lease. What should you do before changing the server?','Inspect and renew the client lease, then compare the offered settings.','Client-এর lease পুরোনো বা ভুল। Server বদলানোর আগে কী করবে?','Client lease দেখে renew করে পাওয়া setting মিলাবে।'],
+    ['A relay is configured but the server cannot return packets. What should you verify?','Routing and reachability in both directions.','Relay আছে, কিন্তু server reply ফিরতে পারছে না। কী যাচাই করবে?','দুই দিকের routing ও reachability।']
+  ],
+  'v2-operations': [
+    ['What does CDP discover?','Directly connected Cisco neighbors and their ports.','CDP কী খুঁজে বের করে?','সরাসরি যুক্ত Cisco neighbor ও তাদের port।'],
+    ['Which discovery protocol works across many vendors?','LLDP.','বিভিন্ন vendor-এর device-এ কোন discovery protocol চলে?','LLDP।'],
+    ['Which command gives a quick Cisco neighbor and port list?','show cdp neighbors.','Cisco neighbor ও port-এর সংক্ষিপ্ত তালিকা কোন command-এ?','show cdp neighbors।'],
+    ['Why compare both local and remote port IDs with a network diagram?','To find moved cables or stale documentation.','Diagram-এর সঙ্গে local ও remote port ID কেন মিলাবে?','সরে যাওয়া cable বা পুরোনো documentation ধরতে।'],
+    ['What can a timestamped interface log reveal?','When a link or protocol changed state.','Timestamp-সহ interface log কী জানাতে পারে?','Link বা protocol কখন state বদলেছে।'],
+    ['Why use an extended ping with a chosen source address?','To test the route and return path for a specific interface or subnet.','Source address বেছে extended ping কেন করবে?','নির্দিষ্ট interface বা subnet-এর যাওয়া-আসার path পরীক্ষা করতে।'],
+    ['What does traceroute help identify?','The hop after which probes stop or responses change.','Traceroute কী খুঁজতে সাহায্য করে?','কোন hop-এর পর probe থামে বা response বদলায়।'],
+    ['A capture shows requests leaving but no replies returning. What should you investigate?','The destination and return path, including routing or filtering.','Capture-এ request যাচ্ছে, reply ফিরছে না। কী দেখবে?','Destination ও return path, routing বা filtering-সহ।'],
+    ['What does up/up generally indicate in show ip interface brief?','The interface and line protocol are operational.','show ip interface brief-এ up/up সাধারণত কী বোঝায়?','Interface ও line protocol সচল।'],
+    ['What does administratively down tell you before testing the cable?','The interface is disabled in configuration.','Cable পরীক্ষার আগে administratively down কী বলে?','Interface configuration দিয়ে বন্ধ।'],
+    ['Why should a CDP or LLDP neighbor table not be treated as a full network map?','It reports direct neighbors only.','CDP/LLDP neighbor table-কে পুরো network map ভাববে না কেন?','এটি শুধু সরাসরি যুক্ত neighbor দেখায়।'],
+    ['Which command family checks whether a router has a return route?','show ip route or show ipv6 route.','Router-এ return route আছে কি না কোন command family-তে দেখবে?','show ip route বা show ipv6 route।']
+  ],
+  'v2-rstp': [
+    ['What does Rapid PVST+ maintain separately for each VLAN?','A spanning-tree instance.','Rapid PVST+ প্রতি VLAN-এর জন্য আলাদা কী রাখে?','একটি spanning-tree instance।'],
+    ['How is the root bridge selected?','The lowest bridge ID wins.','Root bridge কীভাবে নির্বাচিত হয়?','সর্বনিম্ন bridge ID জেতে।'],
+    ['What is the root port on a non-root switch?','Its best path toward the root bridge.','Non-root switch-এর root port কী?','Root bridge-এর দিকে তার সেরা path।'],
+    ['What does an alternate port provide?','A backup path that normally discards frames.','Alternate port কী দেয়?','Backup path, যা সাধারণত frame discard করে।'],
+    ['What does PortFast do on an edge port?','Moves it quickly to forwarding for an end device.','Edge port-এ PortFast কী করে?','End device-এর জন্য দ্রুত forwarding-এ নেয়।'],
+    ['What should BPDU guard do when an edge port receives a BPDU?','Place the port in an error-disabled state.','Edge port BPDU পেলে BPDU guard কী করে?','Port-কে error-disabled state-এ নেয়।'],
+    ['What does root guard stop on a designated port?','A superior BPDU making that port a path toward an unexpected root.','Designated port-এ root guard কী ঠেকায়?','Superior BPDU দিয়ে অপ্রত্যাশিত root-এর path হওয়া।'],
+    ['Why is loop guard useful if BPDUs stop on a root or alternate port?','It prevents the port from wrongly moving to forwarding.','Root/alternate port-এ BPDU বন্ধ হলে loop guard কেন দরকার?','Port ভুল করে forwarding-এ যাওয়া ঠেকায়।'],
+    ['Which Rapid STP states replace the older blocking and listening stages?','Discarding, learning, and forwarding are the operational states.','Rapid STP-এর operational state কী কী?','Discarding, learning ও forwarding।'],
+    ['Should PortFast normally be enabled on a switch-to-switch link?','No; use it on appropriate edge ports.','Switch-to-switch link-এ সাধারণত PortFast দেবে?','না; উপযুক্ত edge port-এ দেবে।'],
+    ['Which command enables Rapid PVST+ mode on supported Cisco IOS switches?','spanning-tree mode rapid-pvst.','সমর্থিত Cisco IOS switch-এ Rapid PVST+ কোন command-এ চালু হয়?','spanning-tree mode rapid-pvst।'],
+    ['Which show command checks a VLAN root and port roles?','show spanning-tree vlan <vlan-id>.','VLAN-এর root ও port role কোন show command-এ দেখবে?','show spanning-tree vlan <vlan-id>।']
+  ],
+  'v2-ospf3': [
+    ['Which OSPF version is used here for IPv6 routing?','OSPFv3.','এখানে IPv6 routing-এর জন্য কোন OSPF version?','OSPFv3।'],
+    ['What is the backbone area number in a single-area OSPF lab?','Area 0.','Single-area OSPF lab-এ backbone area কত?','Area 0।'],
+    ['What address type does OSPFv3 use between IPv6 neighbors on a link?','IPv6 link-local addresses.','একই link-এ OSPFv3 neighbor-রা কোন address type ব্যবহার করে?','IPv6 link-local address।'],
+    ['Is the OSPFv3 router ID a 128-bit IPv6 address?','No; it is a 32-bit value written like an IPv4 address.','OSPFv3 router ID কি ১২৮-বিট IPv6 address?','না; এটি IPv4-এর মতো লেখা ৩২-বিট মান।'],
+    ['Why must neighboring OSPFv3 interfaces agree on an area?','Different areas prevent the expected adjacency.','OSPFv3 neighbor interface-এর area মিলতে হবে কেন?','Area আলাদা হলে প্রত্যাশিত adjacency হবে না।'],
+    ['Which command displays OSPFv3 neighbors on supported Cisco IOS XE?','show ospfv3 neighbor.','সমর্থিত Cisco IOS XE-তে OSPFv3 neighbor কোন command-এ?','show ospfv3 neighbor।'],
+    ['What does the FULL neighbor state indicate?','The neighbors have synchronized their link-state databases.','Neighbor state FULL মানে কী?','প্রতিবেশীদের link-state database synchronize হয়েছে।'],
+    ['What does a passive OSPF interface stop sending?','OSPF hello packets, so it does not form a neighbor there.','Passive OSPF interface কী পাঠানো বন্ধ করে?','OSPF hello; তাই সেখানে neighbor হয় না।'],
+    ['Which routing-table command helps confirm learned IPv6 OSPF routes?','show ipv6 route ospf.','শেখা IPv6 OSPF route কোন command-এ দেখবে?','show ipv6 route ospf।'],
+    ['Why check an interface before blaming OSPFv3 configuration?','A down interface cannot form the expected adjacency.','OSPFv3 configuration-এর আগে interface কেন দেখবে?','Interface down থাকলে প্রত্যাশিত adjacency হবে না।'],
+    ['What can a hello or dead timer mismatch prevent?','OSPF neighbor formation.','Hello বা dead timer না মিললে কী আটকে যেতে পারে?','OSPF neighbor formation।'],
+    ['Do OSPFv3 process IDs have to match on two routers?','No; the process ID is locally significant.','দুই router-এর OSPFv3 process ID কি এক হতে হবে?','না; process ID স্থানীয় মান।']
+  ],
+  'v2-fhrp': [
+    ['What address do hosts use as their gateway in an HSRP or VRRP group?','The group virtual IP address.','HSRP/VRRP group-এ host কোন address gateway হিসেবে নেয়?','Group-এর virtual IP address।'],
+    ['What are the two main forwarding roles in HSRP?','Active and standby.','HSRP-এর দুই প্রধান role কী?','Active ও standby।'],
+    ['What are the main roles in VRRP?','Master and backup.','VRRP-এর প্রধান role কী?','Master ও backup।'],
+    ['Which router is expected to forward for an HSRP virtual gateway?','The active router.','HSRP virtual gateway-এর traffic কোন router forward করে?','Active router।'],
+    ['What is the usual default HSRP priority?','100.','HSRP-এর সাধারণ default priority কত?','১০০।'],
+    ['What does HSRP preempt allow a recovered higher-priority router to do?','Reclaim the active role.','HSRP preempt থাকলে ফিরে আসা high-priority router কী করতে পারে?','Active role আবার নিতে পারে।'],
+    ['Which command summarizes HSRP state on Cisco IOS?','show standby brief.','Cisco IOS-এ HSRP state সংক্ষেপে কোন command-এ?','show standby brief।'],
+    ['Which command summarizes VRRP state on Cisco IOS?','show vrrp brief.','Cisco IOS-এ VRRP state সংক্ষেপে কোন command-এ?','show vrrp brief।'],
+    ['What should you check if both routers claim to be HSRP active?','Group, VLAN, virtual IP, and hello connectivity between peers.','দুই router-ই HSRP active বললে কী মিলাবে?','Group, VLAN, virtual IP ও peer-দের hello connectivity।'],
+    ['What can interface tracking do to an HSRP router priority?','Lower it when the tracked upstream object fails.','Interface tracking HSRP priority-তে কী করতে পারে?','Tracked upstream object ব্যর্থ হলে priority কমাতে পারে।'],
+    ['Should an HSRP group be considered healthy solely because it is configured?','No; inspect its actual state and peer information.','শুধু configuration থাকলেই HSRP group healthy ধরবে?','না; আসল state ও peer তথ্য দেখবে।'],
+    ['What should remain stable for hosts during a gateway failover?','The virtual gateway address they use.','Gateway failover-এ host-এর জন্য কী একই থাকা উচিত?','তাদের ব্যবহৃত virtual gateway address।']
+  ],
+  'v2-aaa': [
+    ['What do the three letters in AAA stand for?','Authentication, authorization, and accounting.','AAA-এর তিনটি A কী বোঝায়?','Authentication, authorization ও accounting।'],
+    ['Which AAA function verifies who a user is?','Authentication.','AAA-এর কোন অংশ user-এর পরিচয় যাচাই করে?','Authentication।'],
+    ['Which AAA function decides what an authenticated user may do?','Authorization.','Login করা user কী করতে পারবে, কোন AAA অংশ ঠিক করে?','Authorization।'],
+    ['Which AAA function records user actions or session details?','Accounting.','User-এর কাজ বা session তথ্য কোন AAA অংশ রাখে?','Accounting।'],
+    ['Which transport and port are normally used by TACACS+?','TCP port 49.','TACACS+ সাধারণত কোন transport ও port ব্যবহার করে?','TCP port 49।'],
+    ['Which ports are normally used by RADIUS authentication and accounting?','UDP 1812 and UDP 1813.','RADIUS authentication ও accounting সাধারণত কোন port-এ?','UDP 1812 ও UDP 1813।'],
+    ['What must match between a device AAA client and its server?','Their configured shared secret.','AAA client ও server-এর মধ্যে কী মিলতে হবে?','তাদের configured shared secret।'],
+    ['What does a method list define?','The order of authentication methods to try.','Method list কী নির্ধারণ করে?','কোন ক্রমে authentication method চেষ্টা হবে।'],
+    ['When does a remote-first method list normally use local fallback?','When the remote method is unavailable or errors, not after an explicit reject.','Remote-first method list কখন local fallback নেয়?','Remote method unavailable বা error হলে; স্পষ্ট reject-এর পরে নয়।'],
+    ['What Cisco command enables the AAA framework?','aaa new-model.','Cisco-তে AAA framework কোন command-এ চালু হয়?','aaa new-model।'],
+    ['Why keep a tested local administrator when using remote AAA?','To retain authorized access during server or network failure.','Remote AAA থাকলেও পরীক্ষিত local admin কেন রাখবে?','Server বা network ব্যর্থ হলে অনুমোদিত access রাখতে।'],
+    ['Why is SSH preferred over Telnet for device administration?','SSH encrypts the management session.','Device management-এ Telnet-এর বদলে SSH কেন?','SSH management session encrypt করে।']
+  ],
+  'v2-transfer': [
+    ['What secure transport do SCP and SFTP both use?','SSH.','SCP ও SFTP দুটিই কোন নিরাপদ transport ব্যবহার করে?','SSH।'],
+    ['Which TCP port is normally used by SSH-based file transfers?','TCP 22.','SSH-ভিত্তিক file transfer সাধারণত কোন TCP port নেয়?','TCP 22।'],
+    ['What does SCP mainly do?','Securely copy a file between devices.','SCP-এর প্রধান কাজ কী?','Device-এর মধ্যে নিরাপদে file copy করা।'],
+    ['What can SFTP do beyond a simple file copy?','Provide a file transfer session with operations such as listing directories.','সাধারণ file copy ছাড়াও SFTP কী দিতে পারে?','Directory list করার মতো কাজসহ file transfer session।'],
+    ['Which Cisco command pattern saves running configuration to a remote SCP server?','copy running-config scp: on supported devices.','সমর্থিত Cisco device-এ running config SCP server-এ কোন command pattern-এ যাবে?','copy running-config scp:।'],
+    ['Why check available flash storage before copying a software image?','The image may not fit on the device.','Software image copy করার আগে flash-এর ফাঁকা জায়গা কেন দেখবে?','Image রাখার মতো জায়গা নাও থাকতে পারে।'],
+    ['Which command can list files in Cisco flash storage?','dir flash:.','Cisco flash-এর file কোন command-এ দেখবে?','dir flash:।'],
+    ['What should you compare after transferring a software image?','Its checksum or hash with the trusted published value.','Software image transfer-এর পর কী মিলাবে?','Trusted published value-এর সঙ্গে checksum বা hash।'],
+    ['Why is plain FTP a poor choice for configuration backup over an untrusted path?','Credentials and file contents are not encrypted.','Untrusted path-এ plain FTP দিয়ে config backup খারাপ কেন?','Credentials ও file content encrypted নয়।'],
+    ['What must work before a Cisco device can serve files with SCP?','SSH plus appropriate authentication and authorization.','Cisco device SCP server হওয়ার আগে কী সচল চাই?','SSH এবং উপযুক্ত authentication ও authorization।'],
+    ['Where does running configuration live before it is saved?','In RAM.','Save করার আগে running configuration কোথায় থাকে?','RAM-এ।'],
+    ['Where does a saved startup configuration normally live?','In nonvolatile storage such as NVRAM.','Saved startup configuration সাধারণত কোথায় থাকে?','NVRAM-এর মতো nonvolatile storage-এ।']
+  ],
+  'v2-dns': [
+    ['Which DNS record maps a name to an IPv4 address?','A.','কোন DNS record নামকে IPv4 address-এ map করে?','A।'],
+    ['Which DNS record maps a name to an IPv6 address?','AAAA.','কোন DNS record নামকে IPv6 address-এ map করে?','AAAA।'],
+    ['Which DNS record points an alias to another hostname?','CNAME.','Alias-কে অন্য hostname-এ কোন record পাঠায়?','CNAME।'],
+    ['Which DNS record tells mail senders where to deliver mail?','MX.','Mail কোথায় যাবে, কোন DNS record জানায়?','MX।'],
+    ['Which DNS record identifies authoritative name servers for a zone?','NS.','Zone-এর authoritative name server কোন record জানায়?','NS।'],
+    ['Which DNS record supports reverse address-to-name lookup?','PTR.','Address থেকে নাম খোঁজার জন্য কোন record?','PTR।'],
+    ['In an MX record set, which preference value is tried first?','The lowest value.','MX record-এ কোন preference value আগে চেষ্টা হয়?','সবচেয়ে কম মান।'],
+    ['Why can an old DNS answer remain after a record is fixed?','A resolver may cache it until its TTL expires.','Record ঠিক করার পরও পুরোনো DNS answer কেন থাকতে পারে?','TTL শেষ না হওয়া পর্যন্ত resolver cache রাখতে পারে।'],
+    ['An A record works but the AAAA record is wrong. Who may be affected?','Clients connecting over IPv6.','A record ঠিক, AAAA ভুল। কারা সমস্যায় পড়তে পারে?','IPv6 দিয়ে সংযোগ করা client।'],
+    ['What should an MX record target name resolve to?','A hostname with an A or AAAA address record.','MX record-এর target নাম শেষে কীতে resolve হওয়া উচিত?','A বা AAAA address record-সহ hostname-এ।'],
+    ['What does NXDOMAIN indicate in a DNS response?','The queried domain name does not exist.','DNS response-এ NXDOMAIN মানে কী?','খোঁজা domain name নেই।'],
+    ['Which tool can query a chosen DNS record type during troubleshooting?','nslookup or dig.','Troubleshooting-এ নির্দিষ্ট DNS record type কোন tool-এ query করবে?','nslookup বা dig।']
+  ],
+  'v2-layer2': [
+    ['What is the main purpose of storm control?','Limit excessive traffic of configured types on a switch port.','Storm control-এর প্রধান কাজ কী?','Switch port-এ নির্ধারিত ধরনের অতিরিক্ত traffic সীমিত করা।'],
+    ['Which traffic types can commonly be limited by storm control?','Broadcast, multicast, and unknown unicast, depending on platform.','Storm control সাধারণত কোন traffic limit করতে পারে?','Platform অনুযায়ী broadcast, multicast ও unknown unicast।'],
+    ['What should you check before choosing a storm-control threshold?','Normal traffic levels and the platform measurement mode.','Storm-control threshold ঠিক করার আগে কী দেখবে?','স্বাভাবিক traffic ও platform-এর measurement mode।'],
+    ['What threat does IPv6 RA Guard address?','Rogue router advertisements on host-facing ports.','IPv6 RA Guard কোন হুমকি ঠেকায়?','Host-facing port-এ rogue router advertisement।'],
+    ['Where should a host-role RA Guard policy normally be applied?','On appropriate host-facing access ports.','Host-role RA Guard policy সাধারণত কোথায় লাগাবে?','উপযুক্ত host-facing access port-এ।'],
+    ['Why must router-facing ports be treated differently from host-facing ports for RA Guard?','Legitimate router advertisements must be allowed from the real router.','RA Guard-এ router-facing port আলাদা কেন?','আসল router-এর বৈধ advertisement আসতে দিতে হবে।'],
+    ['What does DHCP snooping mark on the path to an authorized DHCP server?','Trusted ports.','Authorized DHCP server-এর path-এ DHCP snooping কী mark করে?','Trusted port।'],
+    ['What table can Dynamic ARP Inspection use to validate client IP-MAC pairs?','The DHCP snooping binding table.','Client-এর IP-MAC pair যাচাইয়ে DAI কোন table নিতে পারে?','DHCP snooping binding table।'],
+    ['What does port security limit on a switch port?','Which and how many MAC addresses may use it.','Switch port-এ port security কী সীমিত করে?','কোন ও কত MAC address ব্যবহার করতে পারবে।'],
+    ['If storm control shuts a port, what should be checked before re-enabling it?','The traffic source and the configured threshold.','Storm control port বন্ধ করলে চালুর আগে কী দেখবে?','Traffic-এর উৎস ও configured threshold।'],
+    ['Does RA Guard replace DHCP snooping for IPv4 DHCP attacks?','No; they address different traffic and threats.','IPv4 DHCP attack ঠেকাতে RA Guard কি DHCP snooping-এর বিকল্প?','না; তারা ভিন্ন traffic ও হুমকি সামলায়।'],
+    ['What could happen if legitimate router advertisements are blocked?','IPv6 hosts may fail to learn their prefix or default gateway.','বৈধ router advertisement আটকে গেলে কী হতে পারে?','IPv6 host prefix বা default gateway নাও শিখতে পারে।']
+  ],
+  'v2-ai': [
+    ['What distinguishes an agentic AI workflow from a fixed script?','It can choose and sequence actions toward a goal within defined controls.','Agentic AI workflow fixed script থেকে কীভাবে আলাদা?','নিয়ন্ত্রিত সীমার মধ্যে লক্ষ্য অনুযায়ী কাজ বেছে ও সাজাতে পারে।'],
+    ['Why should an AI-suggested network change be reviewed before execution?','The output may be incorrect or unsafe for the actual environment.','AI-এর network change চালুর আগে যাচাই কেন?','Output ভুল বা বর্তমান পরিবেশের জন্য ঝুঁকিপূর্ণ হতে পারে।'],
+    ['Name four useful parts of a network troubleshooting prompt.','Task, context, constraints, and requested output format.','Network troubleshooting prompt-এর চারটি উপকারী অংশ বলো।','কাজ, context, সীমা ও কাঙ্ক্ষিত output format।'],
+    ['What should you do with secrets before sending logs to an AI service?','Remove or redact them according to data policy.','AI service-এ log পাঠানোর আগে secret নিয়ে কী করবে?','Data policy অনুযায়ী বাদ দেবে বা ঢেকে দেবে।'],
+    ['What is device-based management?','Managing each network device directly, often through CLI or SSH.','Device-based management কী?','প্রতি network device সরাসরি, সাধারণত CLI বা SSH দিয়ে চালানো।'],
+    ['What is cloud-based network management?','Managing devices through a service hosted by a provider.','Cloud-based network management কী?','Provider-hosted service দিয়ে device পরিচালনা।'],
+    ['What does a controller-based approach centralize?','Policy and management for multiple network devices.','Controller-based পদ্ধতি কী কেন্দ্রীভূত করে?','অনেক network device-এর policy ও management।'],
+    ['What is a northbound API normally used for?','Applications or automation to communicate with a controller.','Northbound API সাধারণত কী কাজে লাগে?','Application বা automation-এর সঙ্গে controller-এর যোগাযোগে।'],
+    ['What is infrastructure as code?','Keeping intended infrastructure state in reviewed, versioned files.','Infrastructure as code কী?','কাঙ্ক্ষিত infrastructure state versioned ও reviewed file-এ রাখা।'],
+    ['What is configuration drift?','A device state deviating from the intended standard.','Configuration drift কী?','Device state কাঙ্ক্ষিত standard থেকে সরে যাওয়া।'],
+    ['What should a prompt request when an AI answer needs checking?','Evidence and a clear, reviewable explanation of proposed steps.','AI উত্তর যাচাই করতে হলে prompt-এ কী চাইবে?','প্রমাণ ও প্রস্তাবিত ধাপের স্পষ্ট, যাচাইযোগ্য ব্যাখ্যা।'],
+    ['Does generative AI output prove a network fault by itself?','No; confirm it with device output and tests.','Generative AI-এর উত্তরই কি fault-এর প্রমাণ?','না; device output ও test দিয়ে নিশ্চিত করবে।']
+  ],
+  'v2-ansible': [
+    ['What does an Ansible inventory identify?','Managed hosts and groups.','Ansible inventory কী চিহ্নিত করে?','Managed host ও group।'],
+    ['What format are Ansible playbooks commonly written in?','YAML.','Ansible playbook সাধারণত কোন format-এ লেখা হয়?','YAML।'],
+    ['Which Ansible connection is commonly used for Cisco IOS CLI over SSH?','ansible.netcommon.network_cli.','SSH দিয়ে Cisco IOS CLI-এর জন্য সাধারণ Ansible connection কী?','ansible.netcommon.network_cli।'],
+    ['What value identifies Cisco IOS as the network OS in Ansible?','cisco.ios.ios.','Ansible-এ Cisco IOS network OS-এর value কী?','cisco.ios.ios।'],
+    ['Which Cisco IOS collection module runs show commands?','cisco.ios.ios_command.','Cisco IOS-এ show command চালাতে কোন collection module?','cisco.ios.ios_command।'],
+    ['Which read-only command is useful to test a new Ansible IOS connection?','show version or show ip interface brief.','নতুন Ansible IOS connection পরীক্ষা করতে কোন read-only command ভালো?','show version বা show ip interface brief।'],
+    ['What is an Ansible ad hoc command best suited for?','A one-time task without a saved playbook.','Ansible ad hoc command কোন কাজে ভালো?','Saved playbook ছাড়া একবারের কাজ।'],
+    ['What is a playbook better suited for than an ad hoc command?','Repeatable, reviewable multi-step work.','Ad hoc-এর তুলনায় playbook কোন কাজে ভালো?','বারবার চালানো যায় এমন যাচাইযোগ্য বহু ধাপের কাজ।'],
+    ['Where does ios_command place command output in a registered result?','In stdout and stdout_lines.','Registered result-এ ios_command output কোথায় রাখে?','stdout ও stdout_lines-এ।'],
+    ['Why target a small inventory group before all routers?','To verify behavior and limit unintended impact.','সব router-এর আগে ছোট inventory group target কেন?','কাজ ঠিক আছে কি না দেখে অনিচ্ছাকৃত প্রভাব কমাতে।'],
+    ['What should be protected instead of written as plain text in an inventory?','Passwords and other credentials.','Inventory-তে plain text-এ না রেখে কী রক্ষা করবে?','Password ও অন্যান্য credential।'],
+    ['Does running show version with ios_command change the router configuration?','No; it reads device information.','ios_command দিয়ে show version চালালে router config বদলায়?','না; এটি device তথ্য পড়ে।']
+  ]
+};
+
+const V2_FLASHCARDS = Object.entries(V2_FLASH_ROWS).flatMap(([topic,rows])=>rows.map(([q,a,bnQ,bnA],index)=>({
+  id:`v2flash-${topic.slice(3)}-${index+1}`,topic,type:'flash',q,a,bnQ,bnA,sourceTitle:'CCNA v2.0 review card'
+})));
