@@ -8,8 +8,8 @@ android {
         applicationId 'com.ccnacompanion.app'
         minSdk 26
         targetSdk 34
-        versionCode 16
-        versionName '3.11'
+        versionCode 17
+        versionName '3.12'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

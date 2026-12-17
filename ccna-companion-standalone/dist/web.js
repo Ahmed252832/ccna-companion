@@ -102,6 +102,11 @@
     heading.insertAdjacentElement('afterend', note);
   }
 
+  // Offline support: cache the app so it opens without internet (progress still syncs when back online).
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+
   const appRender = render;
   render = function () { appRender(); addBackupControls(); addWebReminderNote(); };
   addBackupControls();
@@ -132,10 +137,13 @@
       const backup = JSON.parse(await file.text());
       if (backup.format !== 'ccna-companion-backup' || backup.version !== 1 || !backup.state || typeof backup.state !== 'object' || Array.isArray(backup.state)) throw new Error('invalid backup');
       const prompt = state.lang === 'bn' ? 'এখানকার বর্তমান প্রগ্রেসের জায়গায় ব্যাকআপের প্রগ্রেস আনবে?' : 'Replace this browser’s current progress with the backup?';
-      if (!confirm(prompt)) return;
-      if (window.StudyBridge?.accountStatus && JSON.parse(window.StudyBridge.accountStatus()).signedIn) window.StudyBridge.saveState(JSON.stringify(backup.state));
-      else localStorage.setItem('ccna-state', JSON.stringify(backup.state));
-      location.reload();
+      const restore = () => {
+        if (window.StudyBridge?.accountStatus && JSON.parse(window.StudyBridge.accountStatus()).signedIn) window.StudyBridge.saveState(JSON.stringify(backup.state));
+        else localStorage.setItem('ccna-state', JSON.stringify(backup.state));
+        location.reload();
+      };
+      if (window.askConfirm) window.askConfirm(prompt, restore, {danger: true});
+      else if (confirm(prompt)) restore();
     } catch (error) {
       window.alert(state.lang === 'bn' ? 'ব্যাকআপ ফাইলটি পড়া যায়নি।' : 'Could not read this backup file.');
     } finally { event.target.value = ''; }

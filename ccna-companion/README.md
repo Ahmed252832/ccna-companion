@@ -1,6 +1,18 @@
-# CCNA Companion — version 3.11
+# CCNA Companion — version 3.12
 
 An Android study planner for a CSE student using Jeremy's IT Lab's CCNA v1.1 playlist while tracking the published CCNA v2.0 additions. All project files live under E:\CCNA-Companion.
+
+## New in 3.12
+
+- First-time setup is a three-step guide (where you are, schedule, reminders) instead of one long form.
+- Today puts the next lesson, study links, timer and **Mark lesson complete** in one card at the top. The lesson checklist and lab tracker fold away, and Today's priorities no longer repeat the lesson.
+- Roadmap, Resources and Practice use compact rows: a one-tap completion circle, small Videos/Notes/Card buttons, and a search box in Practice. The Resources list is about 40% shorter on a phone.
+- Styled confirmation dialogs replace the browser pop-ups for finishing a mock, resetting progress and importing a backup.
+- On tablets and computers the content is centred; on wide screens navigation moves to a sidebar and Today, Roadmap, Resources and Practice use two columns.
+- Quizzes and the mock exam work from the keyboard on computers (1–4 to answer, Enter to continue, ← → between mock questions).
+- Larger text in buttons and notes, especially in Bangla.
+- Fixed: on phones the last item on each screen (for example Reset in Settings) was hidden under the bottom navigation bar.
+- The website works offline after the first visit (it is cached by a service worker); progress syncs when the connection returns.
 
 ## New in 3.11
 

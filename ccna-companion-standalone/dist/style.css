@@ -116,3 +116,72 @@ html[data-theme="dark"] .toast{background:#e8f1fb;color:#10243b}
 .big-number small{font-size:16px;color:var(--muted);font-weight:700}
 .ring{--p:0;width:74px;height:74px;border-radius:50%;flex:none;display:grid;place-items:center;background:radial-gradient(closest-side,var(--card) 76%,transparent 77% 100%),conic-gradient(#0b79c9 calc(var(--p)*1%),var(--ring-track) 0)}
 .ring span{font-weight:850;font-size:16px}
+/* ---- v3.12 usability layer ---- */
+.subtle{font-size:13px}.small{font-size:13.5px}.tab{font-size:12px}.lab-options button{font-size:13px}.priority-row button{font-size:13px}
+html[lang="bn"] .subtle,html[lang="bn"] .small{line-height:1.55}
+.main.narrow{max-width:780px;margin-left:auto;margin-right:auto}
+/* Today */
+.today-grid .col-main>.card:first-child{margin-top:0}
+.complete-btn{margin-top:10px;min-height:46px}
+.caught-up{margin:4px 0 0;color:var(--mint-ink);background:var(--mint);border-radius:12px;padding:11px 13px;font-weight:650;font-size:14px}
+.lesson-card{padding:0}
+.lesson-details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;cursor:pointer;list-style:none}
+.lesson-details>summary::-webkit-details-marker{display:none}
+.lesson-details>summary .eyebrow{display:block}.summary-title{display:block;font-weight:750;font-size:16px;margin-top:3px}
+.lesson-details .chev{font-size:20px;color:var(--muted);transition:transform .2s}.lesson-details[open] .chev{transform:rotate(180deg)}
+.lesson-details[open]{padding:0 18px 16px}.lesson-details[open]>summary{padding:16px 0 6px}
+/* compact topic rows */
+.topic-row{display:flex;align-items:flex-start;gap:12px;padding:14px 15px;margin-bottom:10px}
+.topic-main{flex:1;min-width:0}.topic-main .item-title{font-size:15px}.topic-main p{margin:3px 0 0}
+.check-btn{flex:none;width:30px;height:30px;margin-top:1px;border-radius:50%;border:2px solid #b8c9da;background:var(--card);color:#fff;font-weight:900;font-size:15px;display:grid;place-items:center;padding:0;transition:all .15s}
+.check-btn:hover{border-color:var(--accent)}
+.topic-row.is-done .check-btn{background:#1f9d6f;border-color:#1f9d6f}
+.topic-row.is-done .item-title{color:var(--muted)}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:650;transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.topic-row .lab-details{margin-top:9px;padding-top:9px}.topic-row .lab-details summary{font-size:13px}
+.practice-row{align-items:center}.quiz-btn{flex:none;min-width:84px;justify-content:center}
+html[data-theme="dark"] .check-btn{border-color:#4a6481}
+/* setup wizard */
+.pref-group{border:0;padding:0;margin:0;min-width:0}
+.wizard-head{margin-bottom:6px}.wizard-dots{display:flex;gap:6px;margin-bottom:10px}
+.wizard-dot{height:5px;flex:1;border-radius:9px;background:var(--line);transition:background .25s}.wizard-dot.on{background:var(--accent)}
+.wizard-label{font-size:12.5px;font-weight:700;color:var(--muted)}.wizard-title{margin:4px 0 4px!important;font-size:22px}
+.wizard-nav{display:flex;gap:10px;margin-top:20px}.wizard-nav button{flex:1;min-height:48px}.wizard-nav [data-action="wizard-back"]{flex:0 0 auto;padding-inline:18px}
+.setup .auth-main{max-width:540px}
+/* confirm dialog */
+.modal-backdrop{position:fixed;inset:0;z-index:60;background:#06111bb3;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px;animation:fade-in .15s ease-out}
+.modal{width:min(100%,420px);background:var(--card);color:var(--ink);border-radius:20px;padding:22px 20px 18px;box-shadow:0 24px 70px #0007;animation:pop-in .18s ease-out}
+.modal p{margin:0 0 18px;font-size:16px;line-height:1.55;font-weight:600}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}.modal-actions button{min-height:44px;padding-inline:18px}
+.danger-btn{background:#c2410c;border:1px solid #c2410c;color:#fff;border-radius:13px;padding:11px 15px;font-weight:700}
+@keyframes fade-in{from{opacity:0}}@keyframes pop-in{from{opacity:0;transform:translateY(8px) scale(.98)}}
+/* keyboard hint: only on devices with a mouse */
+.kbd-hint{display:none;text-align:center;font-size:12.5px;color:var(--muted);margin:6px 0 10px}
+@media (hover:hover) and (pointer:fine){.kbd-hint{display:block}}
+/* tablet: centre the content */
+@media(min-width:700px){#app>header.top,#app>main.main{max-width:860px;margin-left:auto;margin-right:auto}#app>main.main.narrow{max-width:780px}}
+/* desktop: side navigation and two-column layouts */
+@media(min-width:1024px){
+  body:has(.tabs) #app{padding-left:240px}
+  #app>header.top,#app>main.main{max-width:1120px}
+  .tabs{top:0;bottom:0;left:0;right:auto;width:224px;max-width:none;margin:0;display:flex;flex-direction:column;gap:4px;padding:26px 14px;border-top:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none}
+  .tabs::before{content:"CCNA Companion";font-weight:850;font-size:16px;color:var(--ink);padding:2px 12px 20px;letter-spacing:.01em}
+  .tab{display:flex;align-items:center;gap:12px;font-size:14.5px;padding:11px 12px;text-align:left}
+  .tab .icon{margin:0;height:auto}
+  .top{margin-top:20px;border-radius:24px}
+  .today-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+  .topic-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.topic-list>.card{margin:0}
+  .path-list{max-height:none;overflow:visible}
+  .toasts{left:240px;bottom:28px}
+}
+@media(min-width:1024px){
+  #app>header.top{max-width:1076px;margin-left:max(22px,calc((100% - 1076px)/2));margin-right:max(22px,calc((100% - 1076px)/2))}
+  .top .topline .brand{visibility:hidden}
+}
+.topic-row[hidden]{display:none!important}
+/* keep the last item on every screen clear of the bottom navigation */
+body:has(.tabs) #app{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+@media(min-width:1024px){body:has(.tabs) #app{padding-bottom:24px}}
+.stat span:last-child{font-size:12.5px}
