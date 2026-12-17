@@ -1,6 +1,17 @@
-# CCNA Companion — version 3.10
+# CCNA Companion — version 3.11
 
 An Android study planner for a CSE student using Jeremy's IT Lab's CCNA v1.1 playlist while tracking the published CCNA v2.0 additions. All project files live under E:\CCNA-Companion.
+
+## New in 3.11
+
+- Redesigned sign-in screen with separate Sign in / Create account tabs, show-password buttons, a password strength meter, and confirm-password on sign-up.
+- Forgot password, resend confirmation email, and change password in Settings.
+- Bangla and English messages for every sign-in error, including no internet, unconfirmed email, and an email that already has an account.
+- A revoked or expired session now returns to the sign-in screen with a notice. Before, the app looked signed in but stopped syncing.
+- Settings shows sync status and last sync time, with a Sync now button. The app also syncs when it returns to the foreground.
+- Progress from two devices is merged instead of the last save overwriting the other.
+- Settings → **Where videos play**: keep videos in the app, or open them in the YouTube app so a YouTube Premium account plays them without ads. If the YouTube app isn't installed, the video opens in the browser. The study timer pauses while you're in YouTube.
+- Today shows a day streak, this week's study time, quiz accuracy, and the last mock score. Mock results name the five exam domains.
 
 ## Included
 
@@ -43,7 +54,7 @@ To build an APK from a configured environment:
 .\gradlew.bat assembleDebug
 ```
 
-The APK is generated at `app\build\outputs\apk\debug\app-debug.apk` after a successful build. The current debug APK is at `E:\CCNA-Companion\releases\CCNA_Companion_v3_10\CCNA_Companion_v3_10_debug.apk`. Earlier APKs remain in their versioned release folders.
+The APK is generated at `app\build\outputs\apk\debug\app-debug.apk` after a successful build. The newest prebuilt debug APK is version 3.10 at `E:\CCNA-Companion\releases\CCNA_Companion_v3_10\CCNA_Companion_v3_10_debug.apk`. Version 3.11 must be built from this source; copy the result to `releases\CCNA_Companion_v3_11\`. Earlier APKs remain in their versioned release folders.
 
 ## Local checks
 

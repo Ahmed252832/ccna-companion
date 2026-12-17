@@ -57,6 +57,8 @@
       const id = parsed.searchParams.get('v');
       if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(parsed.hostname)
           && parsed.pathname === '/watch' && /^[A-Za-z0-9_-]{11}$/.test(id || '')) {
+        // "Where videos play → YouTube": open youtube.com (or the YouTube app on phones) so Premium applies.
+        if (typeof state !== 'undefined' && state.videosInYouTubeApp) { pauseWhenLeaving(); return originalOpen(parsed.href, '_blank', 'noopener'); }
         showVideo(parsed.href, id);
         return null;
       }

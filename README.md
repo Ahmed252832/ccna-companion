@@ -15,6 +15,14 @@ Bilingual CCNA study companion with a standalone web app and Android app. This r
 
 Live web app: https://ccna-companion-standalone.vercel.app/
 
-Run `node test/smoke.cjs` inside `ccna-companion/` for the core study flow checks. To build the Android app, open `ccna-companion/` in Android Studio or run its Gradle wrapper with JDK 17 and Android SDK Platform 34. For web deployment, use `ccna-companion-standalone/` and its Vercel configuration. See each folder's README for details.
+Run `node test/smoke.cjs` inside `ccna-companion/` for the core study flow checks.
 
-Only Supabase's publishable key appears in client assets. Keep service-role keys and database passwords out of this repository. The repository is private by default.
+The study app exists in three copies (Android assets, standalone web, legacy web). Edit shared study files in `ccna-companion/app/src/main/assets/` and web-only files in `ccna-companion-standalone/dist/`, then run `node tools/sync-assets.cjs` to update the other copies. `node tools/sync-assets.cjs --check` fails if any copy is out of date.
+
+Tests:
+
+- `node ccna-companion/test/smoke.cjs` and `node ccna-companion/test/accounts.cjs`: study flows and the account screens.
+- `node ccna-companion-web/test/cloud.cjs`: the web account bridge against an in-memory Supabase (sign-in errors, sign-up, email links, password reset, session expiry, conflict merge).
+- `node ccna-companion-standalone/test/auth-e2e.cjs`: the full web app in a headless browser against a mock Supabase. Needs Playwright (`npm i -D playwright && npx playwright install chromium`). To build the Android app, open `ccna-companion/` in Android Studio or run its Gradle wrapper with JDK 17 and Android SDK Platform 34. For web deployment, use `ccna-companion-standalone/` and its Vercel configuration. See each folder's README for details.
+
+Only Supabase's publishable key appears in client assets. Keep service-role keys and database passwords out of this repository. The GitHub repository is currently public, so treat everything committed here as public.

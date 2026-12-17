@@ -30,14 +30,28 @@ Progress from the older ChatGPT Sites link stays in that browser until you expor
 
 ## Login and cross-device sync
 
-The Supabase project, email/password Auth, confirmation redirect, and `user_progress` RLS schema are configured. Create an account in the app, confirm its email, and sign in. Use the same account on a second device to restore progress. The first account to sign in can claim existing local progress if its cloud row is empty. A later account does not inherit it.
+The Supabase project, email/password Auth, confirmation redirect, and `user_progress` RLS schema are configured. Version 3.11 of the account system works like this on both web and Android:
+
+- **Sign in / Create account** tabs, with show-password buttons, a password strength meter, and a confirm-password field. New passwords need at least 8 characters.
+- **Email confirmation**: after sign-up the app shows a "Check your inbox" screen with a resend button (60-second cooldown). The link in the email opens this site, which signs the user in automatically and removes the tokens from the address bar. Expired or already-used links show a clear message with a button to request a new one.
+- **Forgot password**: sends a reset link. The link opens a "Set a new password" screen. Signed-in users can also change the password in Settings.
+- **Clear errors in Bangla and English**: wrong password, unconfirmed email, existing account, weak password, rate limits, and no internet each have their own message. The email field keeps its value after a failed attempt.
+- **Session handling**: expired access tokens are refreshed automatically. If the server revokes the session, the app returns to the sign-in screen with a notice instead of silently stopping sync. Cached progress stays on the device.
+- **Sync status** in Settings shows when progress last synced, whether a change is waiting, and has a **Sync now** button.
+- **Two devices**: each upload only replaces the version that device last saw. If another device saved in between, the app merges both (completed lessons, study time, quiz history, mock results) and uploads the result.
+
+The first account to sign in on a device can claim existing local progress if its cloud row is empty. A later account does not inherit it.
+
+In Supabase → Authentication → URL Configuration, keep the Site URL set to the Vercel address. If you deploy the web app at another address, add that address to **Redirect URLs** so confirmation and reset links return there.
 
 The web edition saves reminder preferences but does not send scheduled notifications. Android sends the configured notifications. The web interface labels this limitation beside the reminder controls.
 
 If the Supabase project changes, rerun `./configure-cloud.ps1 -ProjectUrl 'https://YOUR-PROJECT.supabase.co' -PublishableKey 'sb_publishable_...'`, apply [schema.sql](schema.sql) in the new project's SQL Editor, redeploy the web folder to Vercel, and rebuild the Android APK.
 
-Only the publishable/anon key belongs in these public files. Never put a Supabase secret or service-role key here. Cloud changes made on two offline devices at the same time currently use last-write-wins behavior.
+Only the publishable/anon key belongs in these public files. Never put a Supabase secret or service-role key here.
 
 ## Updating
 
-The source app assets live in `../ccna-companion-web/dist/`. After a tested web update, copy the contents of that `dist/` folder into this `dist/`, then recreate `ccna-companion-site.zip` from the files inside `dist/`. You may instead maintain this folder as its own Git repository.
+Shared study files are kept in `../ccna-companion/app/src/main/assets/`; web-only files (`cloud-bridge.js`, `web.js`, `web.css`, `index.html`) live here in `dist/`. After an edit, run `node ../tools/sync-assets.cjs` from this folder, run the tests, then recreate `ccna-companion-site.zip` from the files inside `dist/`.
+
+`node test/auth-e2e.cjs` runs the whole web app in a headless browser against a mock Supabase and checks every login path. It needs Playwright.
