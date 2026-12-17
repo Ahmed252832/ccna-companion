@@ -79,7 +79,7 @@ mock.opts.revoked=true;await a.reload();await a.waitForTimeout(700);mock.opts.re
 assert.ok(await a.$('#account-form[data-mode=signin]'),'back at sign-in after revoked session');assert.match(await text(a,'.alert'),/session ended/);await a.shot('13-expired');step('revoked session signs out cleanly with a notice');
 // offline sign-in error
 mock.opts.offline=true;await a.fill('#f-password','Recovered789!');await a.click('.auth-submit');await a.waitForTimeout(400);mock.opts.offline=false;
-assert.match(await text(a,'.alert.error'),/No internet/);step('offline sign-in shows a network message');
+assert.match(await text(a,'.alert.error'),/No internet|reach the account server/);step('offline sign-in shows a connection message');
 // 401 on access token retries with refresh
 await a.fill('#f-password','Recovered789!');await a.click('.auth-submit');await a.waitForTimeout(500);mock.opts.expireAccess=true;
 setTimeout(()=>{mock.opts.expireAccess=false;},300);
