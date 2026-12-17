@@ -2,6 +2,7 @@ package com.ccnacompanion.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -55,6 +56,27 @@ public class MainActivity extends Activity {
                 || "m.youtube.com".equals(host) || "youtu.be".equals(host));
     }
 
+    private boolean isYouTube(Uri uri) {
+        String host = uri.getHost();
+        return "youtube.com".equals(host) || "www.youtube.com".equals(host) || "m.youtube.com".equals(host) || "youtu.be".equals(host);
+    }
+
+    // Set in Settings → "Where videos play". The YouTube app uses the student's own account, so Premium removes ads there.
+    private boolean videosInYouTubeApp() {
+        try { return new JSONObject(cloud.loadState()).optBoolean("videosInYouTubeApp", false); }
+        catch (Exception ignored) { return false; }
+    }
+
+    private void openInYouTubeApp(Uri uri) {
+        Intent app = new Intent(Intent.ACTION_VIEW, uri);
+        app.setPackage("com.google.android.youtube");
+        try { startActivity(app); }
+        catch (ActivityNotFoundException notInstalled) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+            catch (ActivityNotFoundException ignored) {}
+        }
+    }
+
     @Override public void onBackPressed() {
         if (inResource) { webView.addJavascriptInterface(new Bridge(), "StudyBridge"); webView.loadUrl(HOME); return; }
         if (webView.canGoBack()) { webView.goBack(); return; }
@@ -69,6 +91,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (webView != null && !inResource) webView.evaluateJavascript("window.studyTimerPausedFromNative && window.studyTimerPausedFromNative()", null);
+        if (cloud != null) cloud.syncInBackground();
     }
 
     private void pauseTimerInSavedState() {
@@ -120,6 +143,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void accountAuth(String action, String email, String password, int requestId) {
             cloud.auth(action, email, password, requestId);
         }
+        @JavascriptInterface public void accountAction(String action, String payload, int requestId) {
+            cloud.action(action, payload, requestId);
+        }
+        @JavascriptInterface public String accountNotice() { return cloud.takeNotice(); }
+        @JavascriptInterface public void flush() { cloud.queueUpload(); }
         @JavascriptInterface public void accountSignOut(int requestId) { pauseTimerInSavedState(); cloud.signOut(requestId); }
         @JavascriptInterface public void configureReminders(boolean askPermission) {
             runOnUiThread(() -> {
@@ -155,7 +183,9 @@ public class MainActivity extends Activity {
                 Uri uri = Uri.parse(rawUrl);
                 String host = uri.getHost();
                 if (!"https".equals(uri.getScheme()) || host == null) return;
-                if (isAllowedResource(uri)) {
+                if (isYouTube(uri) && videosInYouTubeApp()) {
+                    openInYouTubeApp(uri);
+                } else if (isAllowedResource(uri)) {
                     // Third-party video and note pages must never receive the study-data bridge.
                     webView.removeJavascriptInterface("StudyBridge");
                     inResource = true;

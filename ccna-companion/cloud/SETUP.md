@@ -4,8 +4,8 @@ Cloud sync is configured for the user's Supabase project `xztyifucmtmooeamxeus` 
 
 For a student to use the configured app:
 
-1. Open the Vercel link or install Android version 3.10, then choose **Create account**.
-2. Confirm the email from Supabase, return to the app, and sign in with that email and password.
+1. Open the Vercel link or install Android version 3.11, then choose **Create account**.
+2. Open the confirmation email. The link opens the web app and signs in there; on Android, return to the app and sign in with the same email and password. "Forgot password?" sends a reset link that opens the web app's "Set a new password" screen.
 3. Sign in with the same account on another device to load the saved progress. Use a separate account for a separate student's data.
 
 If the project must be recreated later, use these steps:
@@ -16,6 +16,6 @@ If the project must be recreated later, use these steps:
 4. Rebuild the APK with `gradlew.bat assembleDebug`. Install it as an update. Existing local progress is offered to the first account that signs in on that phone if that account has no cloud progress. Later accounts do not inherit the first person's data.
 5. Test with two email accounts and two devices: mark a lesson on device A, wait for sync, sign in to the same account on B, then verify a different account sees only its own progress.
 
-The app caches each account separately on the device. Changes made while offline are queued for upload when the app launches online. Avoid editing the same account on two offline devices at the same time until conflict handling is added.
+The app caches each account separately on the device. Changes made while offline are uploaded when the app is next online. Uploads are conditional on the cloud row's `updated_at`: if another device saved first, the app merges both versions (completed lessons, study time, quiz statistics, mock history) and uploads the result. This uses the existing `Update own progress` policy; no schema change is needed.
 
 The publishable key is intentionally public in a client app. Keep row-level security enabled; do not loosen the policies above.
