@@ -41,7 +41,7 @@ import org.json.JSONObject;
 // Mirrors the web bridge (dist/cloud-bridge.js) so both platforms behave the same way.
 final class CloudAccount {
     private static final String KEY_ALIAS = "ccna_account_refresh_v1";
-    private static final String DEFAULT_SITE = "https://ccna-companion-standalone.vercel.app/";
+    private static final String DEFAULT_SITE = "https://ccna-companion-tau.vercel.app/";
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
     private final Activity activity;
     private final WebView webView;

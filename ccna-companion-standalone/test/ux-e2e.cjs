@@ -19,7 +19,7 @@ const step = m => console.log('✓', m);
   const URL0 = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {});
   const ctx = await browser.newContext({viewport: {width: 1280, height: 860}, serviceWorkers: 'allow'});
-  await ctx.route('https://xztyifucmtmooeamxeus.supabase.co/**', mock.route);
+  await ctx.route('https://nobfupbkdhdpuwpgwvpz.supabase.co/**', mock.route);
   await ctx.route(/youtube|netlify|cisco/, r => r.abort());
   mock.opts.confirm = false;
   const p = await ctx.newPage();
