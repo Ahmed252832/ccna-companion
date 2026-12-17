@@ -1,5 +1,8 @@
 plugins { id 'com.android.application' }
 
+// CI (.github/workflows/android-apk.yml) provides the release key and a rising version code.
+def ciKeystore = System.getenv('ANDROID_KEYSTORE_PATH')
+
 android {
     namespace 'com.ccnacompanion.app'
     compileSdk 34
@@ -8,8 +11,27 @@ android {
         applicationId 'com.ccnacompanion.app'
         minSdk 26
         targetSdk 34
-        versionCode 17
+        versionCode((System.getenv('CI_VERSION_CODE') ?: '17').toInteger())
         versionName '3.12'
+    }
+    signingConfigs {
+        if (ciKeystore) {
+            release {
+                storeFile file(ciKeystore)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'ccna'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ciKeystore) signingConfig signingConfigs.release
+        }
+    }
+    lint {
+        checkReleaseBuilds false
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

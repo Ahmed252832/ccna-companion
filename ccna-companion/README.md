@@ -54,6 +54,14 @@ The 13 v2.0 multiple-choice questions and 156 new bilingual flashcards are origi
 
 The 13 v2.0 supplement cards sit beside the v1.1 topics in the roadmap and can be filtered in Resources. Each has a direct topic video list from Learn with Cisco and/or DevOps Simplified, separate from the related v1.1 Jeremy videos. The OSPFv3 card uses Cisco's official lesson because the independent lesson's captions contain an unresolved lab inconsistency. SFTP/SCP and Ansible put the official Cisco lessons first; brief independent lessons remain as supplements. The Complete Cheatsheet has no matching lecture in the source playlist, so its video list contains the CCNA Mega Lab as a revision video.
 
+## Download the app (automatic builds)
+
+Every change to the Android app on `main` is built by GitHub Actions (`.github/workflows/android-apk.yml`) and published on the repository's Releases page. The newest APK is always at:
+
+https://github.com/Ahmed252832/ccna-companion/releases/latest/download/CCNA-Companion.apk
+
+Open that link on an Android phone, open the downloaded file, and allow installing from that source if asked. The first time, uninstall any CCNA Companion installed from an older APK, because those were signed with a different key; after that, new builds install over the top. The release signing key is stored as the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` repository secrets (key alias `ccna`). Keep a private backup of it: Android only installs updates signed with the same key.
+
 ## Open in Android Studio
 
 1. Open `E:\CCNA-Companion\ccna-companion` as a project.
