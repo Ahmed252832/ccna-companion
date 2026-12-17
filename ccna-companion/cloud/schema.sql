@@ -22,7 +22,9 @@ create policy "Update own progress" on public.user_progress
   with check ((select auth.uid()) = user_id);
 
 create or replace function public.set_progress_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = ''
+as $$
 begin
   new.updated_at = now();
   return new;
@@ -35,4 +37,6 @@ create trigger user_progress_updated_at before update on public.user_progress
 
 revoke all on public.user_progress from public;
 revoke all on public.user_progress from anon;
+-- Supabase grants new tables to authenticated by default (including DELETE and TRUNCATE, which bypasses RLS).
+revoke all on public.user_progress from authenticated;
 grant select, insert, update on public.user_progress to authenticated;

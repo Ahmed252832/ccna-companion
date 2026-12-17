@@ -2,7 +2,7 @@
 
 This folder runs independently of ChatGPT Sites. The web app is in `dist/`; it has no runtime connection to ChatGPT or OpenAI. Upload `dist/` to any static hosting service that serves HTTPS, such as Netlify, Cloudflare Pages, or GitHub Pages at a root URL. The included `netlify.toml` sets `dist` as the publish directory for Netlify Git or CLI deployments.
 
-Live Vercel URL: <https://ccna-companion-standalone.vercel.app/>. The project belongs to the signed-in Vercel account. The Supabase project is `xztyifucmtmooeamxeus`, and `dist/cloud-config.js` plus the Android `cloud.json` contain only its publishable key. The `user_progress` table has Row Level Security; users sign in with their own email and password.
+Live Vercel URL: <https://ccna-companion-tau.vercel.app/>. The project belongs to the signed-in Vercel account. The Supabase project is `nobfupbkdhdpuwpgwvpz`, and `dist/cloud-config.js` plus the Android `cloud.json` contain only its publishable key. The `user_progress` table has Row Level Security; users sign in with their own email and password.
 
 ## Publish to your own Vercel account
 

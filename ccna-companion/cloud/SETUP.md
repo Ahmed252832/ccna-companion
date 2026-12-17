@@ -1,6 +1,6 @@
 # Account sync setup
 
-Cloud sync is configured for the user's Supabase project `xztyifucmtmooeamxeus` (Mumbai). The public web app is at <https://ccna-companion-standalone.vercel.app/>. The project URL and publishable key are in the Android `cloud.json` and standalone web `cloud-config.js`. The `user_progress` table and RLS policies have been applied and verified; anonymous table access is revoked. Email confirmation is enabled and the Auth Site URL points to the Vercel app.
+Cloud sync is configured for the user's Supabase project `nobfupbkdhdpuwpgwvpz` (Mumbai). The public web app is at <https://ccna-companion-tau.vercel.app/>. The project URL and publishable key are in the Android `cloud.json` and standalone web `cloud-config.js`. The `user_progress` table and RLS policies have been applied and verified; anonymous table access is revoked. Email confirmation is turned off so people can sign in right after creating an account, and the Auth Site URL points to the Vercel app.
 
 For a student to use the configured app:
 

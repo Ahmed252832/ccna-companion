@@ -13,7 +13,7 @@ Bilingual CCNA study companion with a standalone web app and Android app. This r
 - `toolchain/` — local Android SDK, JDK, and emulator data; excluded from Git because it is large and can be reinstalled.
 - `history/` — archived Git history of the earlier Sites source; excluded from the new repository.
 
-Live web app: https://ccna-companion-standalone.vercel.app/
+Live web app: https://ccna-companion-tau.vercel.app/
 
 Run `node test/smoke.cjs` inside `ccna-companion/` for the core study flow checks.
 
