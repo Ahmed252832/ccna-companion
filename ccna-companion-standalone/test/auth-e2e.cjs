@@ -13,6 +13,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));URL0=`http://127.0.0.1:${se
 const b=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
 async function device(name){const ctx=await b.newContext({viewport:{width:412,height:860}});await ctx.route('https://xztyifucmtmooeamxeus.supabase.co/**',mock.route);await ctx.route(/youtube|netlify|cisco/,r=>r.abort());const page=await ctx.newPage();page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));page.on('dialog',d=>d.accept());page.shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}.png`});};return page;}
 const text=async(p,s)=>(await p.textContent(s))||'';
+const finishSetup=async p=>{await p.click('[data-action=wizard-next]');await p.click('[data-action=wizard-next]');await p.click('.wizard-submit');};
 const wait=p=>p.waitForTimeout(250);
 const step=m=>console.log('✓',m);
 const a=await device('a');
@@ -41,7 +42,7 @@ const alice=mock.users.get('alice@example.com');
 await a.goto(`${URL0}#access_token=${mock.jwtFor(alice)}&refresh_token=rt-${alice.id}-1&expires_in=3600&token_type=bearer&type=signup`);await a.waitForTimeout(600);
 assert.ok(await a.$('#setup-form'),'setup after confirm');assert.match(await text(a,'#toasts'),/Email confirmed/);
 assert.equal(new URL(a.url()).hash,'');await a.shot('05-confirmed');step('confirmation link signs in, cleans URL, shows toast');
-await a.click('#setup-form [type=submit]');await wait(a);await a.shot('06-today');
+await finishSetup(a);await wait(a);await a.shot('06-today');
 assert.ok(await a.$('.stats-strip'));assert.ok(await a.$('.ring'));
 await a.click('[data-action=complete]');await a.waitForTimeout(2000);
 assert.deepEqual(mock.rows.get(alice.id).state.done.length>=1,true);step('progress uploads after a lesson is completed');
