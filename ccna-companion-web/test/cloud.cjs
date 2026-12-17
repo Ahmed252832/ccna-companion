@@ -129,7 +129,7 @@ function browser(initial = {}, href = 'https://ccna.example/') {
   assert.equal((await c.act('recover', {email: 'dave@example.com'}, 7)).sent, true);
   assert.equal((await c.act('resend', {email: 'dave@example.com'}, 8)).sent, true);
   control.offline = true;
-  assert.equal((await c.act('signin', {email: 'alice@example.com', password: 'secret123'}, 9)).code, 'network');
+  assert.equal((await c.act('signin', {email: 'alice@example.com', password: 'secret123'}, 9)).code, 'server_unreachable', 'online but server unreachable');
   control.offline = false;
 
   // A revoked refresh token signs the device out (keeping its cache) instead of failing silently forever.

@@ -79,7 +79,8 @@
     try {
       response = await fetch(baseUrl + path, {method, headers, body: body === undefined ? undefined : JSON.stringify(body)});
     } catch (error) {
-      throw new CloudError('network', 'No internet connection.');
+      // fetch() also fails when the server can't be reached (DNS, blocked, outdated page), not only when offline.
+      throw navigator.onLine === false ? new CloudError('network', 'No internet connection.') : new CloudError('server_unreachable', 'Could not reach the account server.');
     }
     const raw = await response.text();
     const data = parse(raw);
