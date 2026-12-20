@@ -2,6 +2,15 @@
 
 An Android study planner for a CSE student using Jeremy's IT Lab's CCNA v1.1 playlist while tracking the published CCNA v2.0 additions. All project files live under E:\CCNA-Companion.
 
+## New in 3.16
+
+- **Four new labs (15 in total)**:
+  - **Router-on-a-stick**: 802.1Q subinterfaces with `encapsulation dot1q`, and a trunk to the router so VLAN 10 and VLAN 20 can talk.
+  - **Spanning tree**: see why the access switch won the root election, move the root to the core switch with `spanning-tree vlan 1 root primary/secondary`, find the blocked port in `show spanning-tree`, then switch to Rapid PVST+. The diagram marks the root and the blocked port.
+  - **IPv6**: `ipv6 unicast-routing`, IPv6 interface addresses, a static `ipv6 route`, and ping across. Also `show ipv6 interface brief` and `show ipv6 route`.
+  - **Port security**: access mode, `maximum 1`, sticky learning, a rogue device on a hub that err-disables the port, and recovery with `shutdown` / `no shutdown`. Also `show port-security interface` and `show interfaces status`.
+- Clearer ping messages when your own gateway doesn't answer.
+
 ## New in 3.15
 
 - **Exam readiness dashboard** (Today → Exam readiness): one readiness estimate plus a score for each of the five CCNA v2.0 domains, weighted like the exam. It combines lessons, spaced-review strength, your latest mock and labs. You also get weak spots with one-tap quizzes, a single **Study next** pick (due reviews, mistakes, weakest topic, a matching lab, a mock or your next lesson), an exam-date countdown with the pace you need, and your mock-score trend.

@@ -179,6 +179,84 @@ const last = lines => lines[lines.length - 1].text;
   b.run('R1', 'no ip route 192.168.2.0 255.255.255.0 10.0.0.3');
   assert.deepEqual(b.objectives(), [true, true, true]);
 }
+
+// Lab 12: router-on-a-stick.
+{
+  const b = boot('intervlan');
+  b.run('R1', 'en\nconf t\nint g0/0\nno shut\nint g0/0.10');
+  assert.match(last(b.run('R1', 'ip address 192.168.10.1 255.255.255.0')), /encapsulation dot1q/, 'IP before encapsulation is rejected');
+  b.run('R1', 'encapsulation dot1q 10\nip address 192.168.10.1 255.255.255.0\nint g0/0.20\nencapsulation dot1Q 20\nip add 192.168.20.1 255.255.255.0');
+  assert.match(last(b.run('R1', 'int g0/0.30\nencapsulation dot1q 20')), /already used/);
+  assert.deepEqual(b.objectives(), [true, true, true, false, false]);
+  assert.match(b.sim.ping('PC1', '192.168.10.1').reason, /gateway[\s\S]*VLAN/, 'access uplink only carries untagged VLAN 1');
+  b.run('SW1', 'en\nconf t\nint g0/1\nswitchport mode trunk');
+  assert.deepEqual(b.objectives(), [true, true, true, true, true]);
+  assert.deepEqual(Array.from(b.sim.ping('PC1', '192.168.20.10').path), ['PC1', 'R1', 'PC2']);
+  assert.match(b.run('R1', 'do show ip int brief').slice(-1)[0].text, /GigabitEthernet0\/0\.10\s+192\.168\.10\.1\s+YES manual up\s+up/);
+  assert.match(b.run('R1', 'do show run').slice(-1)[0].text, /interface GigabitEthernet0\/0\.20\n encapsulation dot1Q 20\n ip address 192\.168\.20\.1/);
+  b.run('R1', 'int g0/0\nshutdown');
+  assert.equal(b.sim.ping('PC1', '192.168.20.10').ok, false, 'subinterfaces follow the parent');
+}
+// Lab 13: spanning tree root election and blocked port.
+{
+  const b = boot('stp');
+  let t = b.sim.stp(1);
+  assert.equal(t.root, 'SW3', 'lowest MAC wins by default');
+  assert.equal(t.ports.SW2['g0/1'].state, 'BLK', 'SW1-SW2 link blocks at the higher bridge ID');
+  const out = b.run('SW1', 'en\nshow spanning-tree').slice(-1)[0].text;
+  assert.match(out, /Root ID\s+Priority\s+32769\s+Address\s+0019\.e8a1\.0a00[\s\S]*Cost\s+4[\s\S]*Gi0\/2\s+Root FWD/);
+  b.run('SW1', 'conf t\nspanning-tree vlan 1 root primary');
+  assert.equal(b.sim.cfg.SW1.stp.prio[1], 24576);
+  assert.match(last(b.run('SW2', 'en\nconf t\nspanning-tree vlan 1 priority 30000')), /increments of 4096/);
+  b.run('SW2', 'spanning-tree vlan 1 root secondary');
+  t = b.sim.stp(1);
+  assert.equal(t.root, 'SW1');
+  assert.equal(t.ports.SW3['g0/2'].state, 'BLK');
+  assert.deepEqual(b.objectives(), [true, true, true, false, false]);
+  assert.match(b.run('SW3', 'en\nshow spanning-tree').slice(-1)[0].text, /This bridge is the root|Cost\s+4[\s\S]*Gi0\/2\s+Altn BLK/);
+  for (const w of ['SW1', 'SW2', 'SW3']) b.run(w, 'end\nconf t\nspanning-tree mode rapid-pvst');
+  assert.deepEqual(b.objectives(), [true, true, true, true, true]);
+  assert.match(b.run('SW1', 'do show spanning-tree').slice(-1)[0].text, /protocol rstp[\s\S]*This bridge is the root/);
+}
+// Lab 14: IPv6 addressing and static routing.
+{
+  const b = boot('ipv6');
+  assert.match(b.sim.ping('PC1', '2001:db8:1::1').reason, /IPv6 gateway/);
+  b.run('R1', 'en\nconf t\nint g0/0\nipv6 address 2001:DB8:1:0::1/64\nint g0/1\nipv6 address 2001:db8:12::1/64');
+  assert.ok(b.sim.ping('PC1', '2001:db8:1::1').ok, 'addresses are normalised and the gateway answers');
+  assert.match(b.sim.ping('PC1', '2001:db8:2::10').reason, /not routing IPv6/);
+  b.run('R1', 'exit\nipv6 unicast-routing');
+  assert.match(b.sim.ping('PC1', '2001:db8:2::10').reason, /no IPv6 route/);
+  assert.match(last(b.run('R1', 'ipv6 route 2001:db8:2::5/64 2001:db8:12::2')), /network address/);
+  b.run('R1', 'ipv6 route 2001:db8:2::/64 2001:db8:12::2');
+  assert.deepEqual(b.objectives(), [true, true, true, true, true, true]);
+  assert.match(b.run('R1', 'do show ipv6 route').slice(-1)[0].text, /S\s+2001:DB8:2::\/64 \[1\/0\]\n\s+via 2001:DB8:12::2/);
+  assert.match(b.run('R1', 'do show ipv6 interface brief').slice(-1)[0].text, /GigabitEthernet0\/0\s+\[up\/up\][\s\S]*2001:DB8:1::1/);
+  assert.match(b.run('R1', 'do ping 2001:db8:2::10').slice(-1)[0].text, /100 percent/);
+  assert.match(b.run('PC1', 'ping 2001:db8:2::10').slice(-1)[0].text, /Received = 4/);
+}
+// Lab 15: port security with sticky learning, violation and recovery.
+{
+  const b = boot('port-security');
+  assert.match(last(b.run('SW1', 'en\nconf t\nint fa0/1\nswitchport port-security')), /dynamic port/, 'needs access mode');
+  b.run('SW1', 'switchport mode access\nswitchport port-security\nswitchport port-security mac-address sticky');
+  assert.deepEqual(b.objectives(), [true, true, false, false, false]);
+  for (let k = 0; k < 3; k++) b.objectives();
+  assert.equal(b.sim.cfg.SW1.ports['fa0/1'].ps.sticky.length, 0, 'checking objectives never learns addresses');
+  assert.ok(b.sim.ping('PC1', '192.168.1.1').ok);
+  assert.deepEqual(b.objectives(), [true, true, true, false, false]);
+  const r = b.sim.ping('ROGUE', '192.168.1.1');
+  assert.match(r.reason, /err-disabled/);
+  assert.equal(b.sim.cfg.SW1.ports['fa0/1'].errdis, true);
+  assert.match(b.sim.events[0].text, /psecure-violation/);
+  assert.equal(b.sim.ping('PC1', '192.168.1.1').ok, false, 'the whole port is down now');
+  assert.deepEqual(b.objectives(), [true, true, true, true, false]);
+  assert.match(b.run('SW1', 'do show interfaces status').slice(-1)[0].text, /Fa0\/1\s+err-disabled/);
+  assert.match(b.run('SW1', 'do show port-security interface fa0/1').slice(-1)[0].text, /Secure-shutdown[\s\S]*Sticky MAC Addresses\s+: 1[\s\S]*Violation Count\s+: 1/);
+  b.run('SW1', 'shutdown\nno shutdown');
+  assert.deepEqual(b.objectives(), [true, true, true, true, true]);
+  assert.match(b.run('SW1', 'do show run').slice(-1)[0].text, /switchport port-security mac-address sticky 0050\.7966\.68/);
+}
 // Saved configurations survive a JSON round trip (labs resume from it).
 {
   const b = boot('nat');
@@ -188,4 +266,4 @@ const last = lines => lines[lines.length - 1].text;
   assert.equal(sim.lookup('R1', '8.8.8.8').kind, 'S', 'exit-interface default route restored');
 }
 for (const lab of LABS) for (const o of lab.objectives) assert.ok(o.en && o.bn && o.hint, `objective text in ${lab.id}`);
-console.log(`Labs test passed: ${LABS.length} labs, IOS shell modes and errors, VLAN isolation, static and OSPF routing, SSH, DHCP, ACLs, PAT, EtherChannel and two troubleshooting labs.`);
+console.log(`Labs test passed: ${LABS.length} labs, IOS shell modes and errors, VLAN isolation, static and OSPF routing, SSH, DHCP, ACLs, PAT, EtherChannel, router-on-a-stick, STP, IPv6, port security and two troubleshooting labs.`);

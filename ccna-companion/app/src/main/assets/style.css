@@ -463,3 +463,8 @@ html[data-theme="dark"] .grade-again{color:#ffb28a!important}
 .q-top{align-items:center;gap:8px}.q-right{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .mini-domains{height:30px}.mini-domains span{width:16px}
 .topo text.side{text-anchor:start}
+/* v3.16 labs */
+.topo .led.blk{fill:#e07a2f;stroke:#fff;stroke-width:1.5}
+.topo .link.stp-blk{stroke-dasharray:2 7;stroke-linecap:round}
+.topo .dev-hub{fill:#64748b;stroke:#fff;stroke-width:1.5}
+html[data-theme="dark"] .topo .dev-hub{fill:#7b8ba0;stroke:#0d1724}

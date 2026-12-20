@@ -131,7 +131,7 @@ const step = m => console.log('✓', m);
 
   // Network lab: configure a router and ping
   await p.click('[data-tab=practice]'); await p.click('[data-lab=open-list]');
-  assert.equal((await p.$$('[data-lab=open]')).length, 11, 'eleven labs listed');
+  assert.equal((await p.$$('[data-lab=open]')).length, 15, 'fifteen labs listed');
   await p.click('[data-lab=open][data-value=first-link]');
   for (const c of ['en', 'conf t', 'hostname R1', 'int g0/0', 'ip add 192.168.1.1 255.255.255.0']) { await p.fill('#lab-input', c); await p.press('#lab-input', 'Enter'); }
   await p.fill('#lab-input', 'do show ip int br'); await p.press('#lab-input', 'Enter');

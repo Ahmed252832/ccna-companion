@@ -23,7 +23,7 @@ Tests:
 
 - `node ccna-companion/test/smoke.cjs` and `node ccna-companion/test/accounts.cjs`: study flows and the account screens.
 - `node ccna-companion/test/tools.cjs`: the subnetting trainer (3,000 random questions) and IOS command matching.
-- `node ccna-companion/test/labs.cjs`: the network-lab simulator (11 labs: IOS shell modes, VLANs and trunks, static and OSPF routing, SSH, DHCP, ACLs, PAT, EtherChannel, troubleshooting, ping failure reasons).
+- `node ccna-companion/test/labs.cjs`: the network-lab simulator (15 labs: IOS shell modes, VLANs and trunks, router-on-a-stick, STP, static and OSPF routing, IPv6, SSH, DHCP, ACLs, PAT, EtherChannel, port security, troubleshooting, ping failure reasons).
 - `node ccna-companion/test/review.cjs`: spaced-repetition grading, the mistake notebook, saved questions and the readiness estimate.
 - `node ccna-companion-web/test/cloud.cjs`: the web account bridge against an in-memory Supabase (sign-in errors, sign-up, email links, password reset, session expiry, conflict merge).
 - `node ccna-companion-standalone/test/auth-e2e.cjs`: the full web app in a headless browser against a mock Supabase. Needs Playwright (`npm i -D playwright && npx playwright install chromium`).

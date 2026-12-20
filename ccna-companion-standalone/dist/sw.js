@@ -1,6 +1,6 @@
 // Offline support for the web app: network first (so updates arrive immediately), cache as fallback.
 // Only same-origin GET requests are cached; Supabase and video requests always go to the network.
-const CACHE = 'ccna-companion-v3.15';
+const CACHE = 'ccna-companion-v3.16';
 const CORE = ['./', 'index.html', 'style.css', 'web.css', 'app.js', 'tools.js', 'labs.js', 'review.js', 'ready.js', 'gamify.js', 'ux.js', 'web.js', 'cloud-bridge.js', 'cloud-config.js',
   'topics.js', 'videos.js', 'practice.js', 'flashcards.js', 'v2_flashcards.js', 'mock.js', 'mock_scenarios.js',
   'mock_variants.js', 'icon.svg', 'manifest.webmanifest'];
