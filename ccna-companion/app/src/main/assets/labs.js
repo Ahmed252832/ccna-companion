@@ -32,13 +32,34 @@
   const maskLen = mask => { const n = ipToInt(mask); let len = 0; while (len < 32 && (n >>> (31 - len)) & 1) len++; return ((n << len) >>> 0) === 0 ? len : -1; };
   const netOf = (ip, mask) => (ipToInt(ip) & ipToInt(mask)) >>> 0;
   const sameNet = (a, b, mask) => netOf(a, mask) === netOf(b, mask);
+  // IPv6 helpers (BigInt). Addresses are stored as compressed lowercase strings.
+  function parse6(str) {
+    str = String(str || '').toLowerCase();
+    if (!/^[0-9a-f:]+$/.test(str) || !str.includes(':') || str.split('::').length > 2) return null;
+    const [hd, tl] = str.split('::'), hp = hd ? hd.split(':') : [], tp = tl === undefined ? null : (tl ? tl.split(':') : []);
+    if (tp === null && hp.length !== 8) return null;
+    if (tp !== null && hp.length + tp.length > 7) return null;
+    const parts = tp === null ? hp : [...hp, ...Array(8 - hp.length - tp.length).fill('0'), ...tp];
+    if (parts.length !== 8 || parts.some(x => !/^[0-9a-f]{1,4}$/.test(x))) return null;
+    return parts.reduce((n, x) => (n << 16n) | BigInt(parseInt(x, 16)), 0n);
+  }
+  function fmt6(n) {
+    const parts = []; for (let i = 7; i >= 0; i--) parts.push(Number((n >> BigInt(i * 16)) & 0xffffn).toString(16));
+    let best = -1, bl = 0; for (let i = 0; i < 8;) { if (parts[i] === '0') { let j = i; while (j < 8 && parts[j] === '0') j++; if (j - i > bl && j - i >= 2) { best = i; bl = j - i; } i = j; } else i++; }
+    return best < 0 ? parts.join(':') : parts.slice(0, best).join(':') + '::' + parts.slice(best + bl).join(':');
+  }
+  const mask6 = len => (len === 0 ? 0n : (((1n << BigInt(len)) - 1n) << BigInt(128 - len)));
+  const net6 = (a, len) => a & mask6(len);
+  const isIp6 = s => parse6(s) !== null;
+  const pfx6 = s => { const m = /^([0-9a-f:]+)\/(\d{1,3})$/i.exec(String(s)); if (!m) return null; const a = parse6(m[1]), len = Number(m[2]); return a === null || len > 128 ? null : {a, len, addr: fmt6(a)}; };
+  const norm6 = s => { const a = parse6(s); return a === null ? '' : fmt6(a); };
   const IF_ALIASES = [['gigabitethernet', ['g', 'gi', 'gig', 'giga', 'gigabit', 'gigabitethernet']], ['fastethernet', ['f', 'fa', 'fast', 'fastethernet']], ['serial', ['s', 'se', 'ser', 'serial']], ['loopback', ['lo', 'loop', 'loopback']], ['port-channel', ['po', 'port', 'port-channel', 'portchannel']]];
   const SHORT = {gigabitethernet: 'g', fastethernet: 'fa', serial: 's', loopback: 'lo', 'port-channel': 'po'};
   const isPrivate = ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
   const clone = v => JSON.parse(JSON.stringify(v));
   const merge = (base, extra) => { for (const [k, v] of Object.entries(extra || {})) { if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) merge(base[k], v); else base[k] = clone(v); } return base; };
   function ifKey(text) {
-    const m = /^([a-z-]+?)-?\s*(\d+(?:\/\d+)*)$/.exec(String(text).toLowerCase());
+    const m = /^([a-z-]+?)-?\s*(\d+(?:\/\d+)*(?:\.\d+)?)$/.exec(String(text).toLowerCase());
     if (!m) return '';
     const hit = IF_ALIASES.find(([, a]) => a.includes(m[1]));
     return hit ? SHORT[hit[0]] + m[2] : '';
@@ -49,6 +70,7 @@
   const R = (id, x, y, ifaces, pre = {}) => ({id, type: 'router', x, y, ifaces, pre});
   const S = (id, x, y, ports, pre = {}) => ({id, type: 'switch', x, y, ports, pre});
   const P = (id, x, y, ip, mask, gw, opts = {}) => ({id, type: 'pc', x, y, ip, mask, gw, ...opts});
+  const HUB = (id, x, y) => ({id, type: 'hub', x, y});
   const twoRouterPre = (r1, r2) => ({
     R1: {hostname: 'R1', interfaces: {'g0/0': {ip: '192.168.1.1', mask: '255.255.255.0', up: true}, 'g0/1': {ip: '10.0.0.1', mask: '255.255.255.252', up: true}}, ...r1},
     R2: {hostname: 'R2', interfaces: {'g0/0': {ip: '192.168.2.1', mask: '255.255.255.0', up: true}, 'g0/1': {ip: '10.0.0.2', mask: '255.255.255.252', up: true}}, ...r2}
@@ -177,6 +199,63 @@
       ]
     },
     {
+      id: 'intervlan', level: 1, topic: 'vlan-3', pingTo: '192.168.20.10', height: 345,
+      title: ['Route between VLANs with router-on-a-stick', 'Router-on-a-stick দিয়ে VLAN-এর মধ্যে রাউট করো'],
+      brief: ['PC1 is in VLAN 10 and PC2 is in VLAN 20, so they need a router to talk. R1 has one cable to SW1: split it into one subinterface per VLAN with 802.1Q tags, and make the switch side a trunk.', 'PC1 VLAN 10-এ আর PC2 VLAN 20-এ, তাই কথা বলতে রাউটার লাগবে। R1-এর SW1-এ একটিই কেবল: প্রতিটি VLAN-এর জন্য 802.1Q tag সহ একটি করে subinterface বানাও, আর সুইচের দিকটা trunk করো।'],
+      devices: [R('R1', 310, 45, ['g0/0', 'g0/1'], {hostname: 'R1'}), S('SW1', 310, 168, ['fa0/1', 'fa0/2', 'g0/1'], {hostname: 'SW1', vlans: {10: 'SALES', 20: 'HR'}, ports: {'fa0/1': {mode: 'access', vlan: 10}, 'fa0/2': {mode: 'access', vlan: 20}}}), P('PC1', 140, 282, '192.168.10.10', '255.255.255.0', '192.168.10.1'), P('PC2', 480, 282, '192.168.20.10', '255.255.255.0', '192.168.20.1')],
+      links: [['R1', 'g0/0', 'SW1', 'g0/1'], ['PC1', 'eth0', 'SW1', 'fa0/1'], ['PC2', 'eth0', 'SW1', 'fa0/2']],
+      objectives: [
+        {en: 'Turn on R1 G0/0, the physical link to SW1', bn: 'SW1-এর দিকের ফিজিক্যাল লিংক R1 G0/0 চালু করো', hint: 'On R1:\nenable\nconf t\ninterface g0/0\nno shutdown', check: s => s.cfg.R1.interfaces['g0/0'].up},
+        {en: 'Subinterface for VLAN 10 with 192.168.10.1/24', bn: 'VLAN 10-এর subinterface, ঠিকানা 192.168.10.1/24', hint: 'interface g0/0.10\nencapsulation dot1q 10\nip address 192.168.10.1 255.255.255.0', check: s => Object.values(s.cfg.R1.interfaces).some(i => i.parent === 'g0/0' && i.vlan === 10 && i.ip === '192.168.10.1' && i.mask === '255.255.255.0')},
+        {en: 'Subinterface for VLAN 20 with 192.168.20.1/24', bn: 'VLAN 20-এর subinterface, ঠিকানা 192.168.20.1/24', hint: 'interface g0/0.20\nencapsulation dot1q 20\nip address 192.168.20.1 255.255.255.0', check: s => Object.values(s.cfg.R1.interfaces).some(i => i.parent === 'g0/0' && i.vlan === 20 && i.ip === '192.168.20.1' && i.mask === '255.255.255.0')},
+        {en: 'Make SW1 G0/1 (towards R1) a trunk', bn: 'SW1 G0/1 (R1-এর দিকে) trunk করো', hint: 'On SW1:\nenable\nconf t\ninterface g0/1\nswitchport mode trunk', check: s => s.cfg.SW1.ports['g0/1'].mode === 'trunk'},
+        {en: 'PC1 (VLAN 10) can ping PC2 (VLAN 20)', bn: 'PC1 (VLAN 10) থেকে PC2 (VLAN 20)-তে ping হয়', hint: 'Ping test: PC1 → 192.168.20.10', check: s => s.ping('PC1', '192.168.20.10').ok}
+      ]
+    },
+    {
+      id: 'stp', level: 1, topic: 'stp-1', stp: true, noPing: true,
+      title: ['Choose the spanning-tree root bridge', 'Spanning-tree root bridge বেছে নাও'],
+      brief: ['Three switches form a loop, so spanning tree blocks one port. Right now the access switch SW3 is the root, only because it has the lowest MAC address. Make the core switch SW1 the root and SW2 the backup, see which port ends up blocked, then move to Rapid PVST+.', 'তিনটি সুইচ একটি loop তৈরি করেছে, তাই spanning tree একটি পোর্ট block করে। এখন access সুইচ SW3 root, শুধু এর MAC ঠিকানা সবচেয়ে ছোট বলে। core সুইচ SW1-কে root আর SW2-কে backup বানাও, কোন পোর্ট block হয় দেখো, তারপর Rapid PVST+-এ যাও।'],
+      devices: [S('SW1', 130, 75, ['g0/1', 'g0/2'], {hostname: 'SW1', mac: '0019.e8a1.3c00'}), S('SW2', 490, 75, ['g0/1', 'g0/2'], {hostname: 'SW2', mac: '0019.e8a1.5d00'}), S('SW3', 310, 225, ['g0/1', 'g0/2'], {hostname: 'SW3', mac: '0019.e8a1.0a00'})],
+      links: [['SW1', 'g0/1', 'SW2', 'g0/1'], ['SW1', 'g0/2', 'SW3', 'g0/1'], ['SW2', 'g0/2', 'SW3', 'g0/2']],
+      objectives: [
+        {en: 'See who is root now: run "show spanning-tree" on any switch', bn: 'এখন কে root দেখো: যেকোনো সুইচে "show spanning-tree" চালাও', hint: 'On SW1:\nenable\nshow spanning-tree\nRoot ID shows the root\'s address. SW3 has the lowest MAC, so it won the election.', check: s => ['SW1', 'SW2', 'SW3'].some(w => s.cfg[w].stpSeen)},
+        {en: 'Make SW1 the root bridge for VLAN 1', bn: 'SW1-কে VLAN 1-এর root bridge বানাও', hint: 'On SW1:\nconf t\nspanning-tree vlan 1 root primary', check: s => s.stp(1).root === 'SW1'},
+        {en: 'Make SW2 the backup (secondary) root', bn: 'SW2-কে backup (secondary) root বানাও', hint: 'On SW2:\nenable\nconf t\nspanning-tree vlan 1 root secondary', check: s => { const t = s.stp(1); const a = t.bid('SW2'), b = t.bid('SW3'); return t.root === 'SW1' && (a.prio < b.prio || (a.prio === b.prio && a.mac < b.mac)); }},
+        {en: 'Check SW3: its G0/2 is now the blocked (Altn BLK) port', bn: 'SW3 দেখো: এর G0/2 এখন blocked (Altn BLK) পোর্ট', hint: 'On SW3:\nenable\nshow spanning-tree\nThe port with role Altn and state BLK stops the loop.', check: s => { const t = s.stp(1); return s.cfg.SW3.stpSeenRoot === 'SW1' && t.root === 'SW1' && t.ports.SW3['g0/2'] && t.ports.SW3['g0/2'].state === 'BLK'; }},
+        {en: 'Run Rapid PVST+ on all three switches', bn: 'তিনটি সুইচেই Rapid PVST+ চালাও', hint: 'On each switch:\nconf t\nspanning-tree mode rapid-pvst', check: s => ['SW1', 'SW2', 'SW3'].every(w => s.cfg[w].stp.mode === 'rapid-pvst')}
+      ]
+    },
+    {
+      id: 'ipv6', level: 1, topic: 'ipv6-3', pingTo: '2001:db8:2::10', v6: true,
+      title: ['Address and route IPv6', 'IPv6 ঠিকানা দাও ও রাউট করো'],
+      brief: ['R2 is already running IPv6. Bring R1 up to match: turn on IPv6 routing, give both interfaces their IPv6 addresses, and add a static route to PC2\'s network so PC1 and PC2 can talk over IPv6.', 'R2-তে IPv6 আগে থেকেই চলছে। R1-কেও তৈরি করো: IPv6 রাউটিং চালু করো, দুই ইন্টারফেসে IPv6 ঠিকানা দাও, আর PC2-এর নেটওয়ার্কে static route দাও, যাতে PC1 আর PC2 IPv6-এ কথা বলতে পারে।'],
+      devices: [P('PC1', 80, 75, '', '', '', {ip6: '2001:db8:1::10', gw6: '2001:db8:1::1'}), R('R1', 195, 185, ['g0/0', 'g0/1'], {hostname: 'R1', interfaces: {'g0/0': {up: true}, 'g0/1': {up: true}}}), R('R2', 425, 185, ['g0/0', 'g0/1'], {hostname: 'R2', v6routing: true, interfaces: {'g0/0': {up: true, ip6: [{addr: '2001:db8:2::1', len: 64}]}, 'g0/1': {up: true, ip6: [{addr: '2001:db8:12::2', len: 64}]}}, routes6: [{net: '2001:db8:1::', len: 64, nh: '2001:db8:12::1'}]}), P('PC2', 540, 75, '', '', '', {ip6: '2001:db8:2::10', gw6: '2001:db8:2::1'})],
+      links: twoRouterLinks,
+      objectives: [
+        {en: 'Turn on IPv6 routing on R1', bn: 'R1-এ IPv6 রাউটিং চালু করো', hint: 'On R1:\nenable\nconf t\nipv6 unicast-routing', check: s => s.cfg.R1.v6routing},
+        {en: 'Give R1 G0/0 the address 2001:db8:1::1/64', bn: 'R1 G0/0-এ 2001:db8:1::1/64 ঠিকানা দাও', hint: 'interface g0/0\nipv6 address 2001:db8:1::1/64', check: s => (s.cfg.R1.interfaces['g0/0'].ip6 || []).some(x => x.addr === '2001:db8:1::1' && x.len === 64)},
+        {en: 'Give R1 G0/1 the address 2001:db8:12::1/64', bn: 'R1 G0/1-এ 2001:db8:12::1/64 ঠিকানা দাও', hint: 'interface g0/1\nipv6 address 2001:db8:12::1/64', check: s => (s.cfg.R1.interfaces['g0/1'].ip6 || []).some(x => x.addr === '2001:db8:12::1' && x.len === 64)},
+        {en: 'PC1 can ping its gateway 2001:db8:1::1', bn: 'PC1 তার গেটওয়ে 2001:db8:1::1-এ ping করতে পারে', hint: 'Ping test: PC1 → 2001:db8:1::1', check: s => s.ping('PC1', '2001:db8:1::1').ok},
+        {en: 'R1 has a static route to 2001:db8:2::/64', bn: 'R1-এ 2001:db8:2::/64-এর static route আছে', hint: 'exit\nipv6 route 2001:db8:2::/64 2001:db8:12::2', check: s => { const r = s.lookup6('R1', '2001:db8:2::10'); return Boolean(r && r.kind === 'S'); }},
+        {en: 'PC1 can ping PC2 at 2001:db8:2::10', bn: 'PC1 থেকে PC2 (2001:db8:2::10)-তে ping হয়', hint: 'Ping test: PC1 → 2001:db8:2::10', check: s => s.ping('PC1', '2001:db8:2::10').ok}
+      ]
+    },
+    {
+      id: 'port-security', level: 1, topic: 'port-security', pingTo: '192.168.1.1', height: 365,
+      title: ['Lock a desk port with port security', 'Port security দিয়ে ডেস্কের পোর্ট সুরক্ষিত করো'],
+      brief: ['A desk port (Fa0/1) connects through a small hub. Secure it so only PC1 can use it: if another device (ROGUE) sends traffic, the port must shut itself down. Then recover the port.', 'একটি ডেস্কের পোর্ট (Fa0/1) একটি ছোট hub দিয়ে যুক্ত। এমনভাবে সুরক্ষিত করো যাতে শুধু PC1 এটি ব্যবহার করতে পারে: অন্য কোনো ডিভাইস (ROGUE) ট্রাফিক পাঠালে পোর্ট নিজেই বন্ধ হয়ে যাবে। তারপর পোর্টটি আবার চালু করো।'],
+      devices: [R('R1', 310, 45, ['g0/0', 'g0/1'], {hostname: 'R1', interfaces: {'g0/0': {ip: '192.168.1.1', mask: '255.255.255.0', up: true}}}), S('SW1', 310, 150, ['fa0/1', 'g0/1'], {hostname: 'SW1'}), HUB('HUB', 310, 235), P('PC1', 160, 300, '192.168.1.10', '255.255.255.0', '192.168.1.1'), P('ROGUE', 460, 300, '192.168.1.66', '255.255.255.0', '192.168.1.1')],
+      links: [['R1', 'g0/0', 'SW1', 'g0/1'], ['SW1', 'fa0/1', 'HUB', 'p0'], ['PC1', 'eth0', 'HUB', 'p1'], ['ROGUE', 'eth0', 'HUB', 'p2']],
+      objectives: [
+        {en: 'Make Fa0/1 an access port and turn on port security', bn: 'Fa0/1-কে access পোর্ট করো এবং port security চালু করো', hint: 'On SW1:\nenable\nconf t\ninterface fa0/1\nswitchport mode access\nswitchport port-security', check: s => { const p = s.cfg.SW1.ports['fa0/1']; return p.mode === 'access' && Boolean(p.ps && p.ps.on); }},
+        {en: 'Allow one MAC address and learn it as sticky', bn: 'একটি MAC ঠিকানা অনুমতি দাও এবং sticky হিসেবে শেখো', hint: 'switchport port-security maximum 1\nswitchport port-security mac-address sticky', check: s => { const ps = s.cfg.SW1.ports['fa0/1'].ps; return Boolean(ps && ps.on && ps.max === 1 && ps.stickyOn); }},
+        {en: 'SW1 learns PC1\'s MAC on Fa0/1 (ping from PC1 first)', bn: 'SW1 Fa0/1-এ PC1-এর MAC শেখে (আগে PC1 থেকে ping করো)', hint: 'Ping test: PC1 → 192.168.1.1\nThen on SW1: show port-security interface fa0/1\n(If ROGUE was learned first: clear port-security sticky)', check: s => { const ps = s.cfg.SW1.ports['fa0/1'].ps; return Boolean(ps && ps.on && ps.sticky.includes(s.macOf('PC1'))); }},
+        {en: 'ROGUE is caught: its traffic shuts Fa0/1 down (err-disabled)', bn: 'ROGUE ধরা পড়ে: এর ট্রাফিকে Fa0/1 বন্ধ হয় (err-disabled)', hint: 'Ping test: ROGUE → 192.168.1.1\nWatch SW1\'s console, then run: show interfaces status', check: s => { const ps = s.cfg.SW1.ports['fa0/1'].ps; return Boolean(ps && ps.mode === 'shutdown' && ps.violations > 0 && ps.sticky.includes(s.macOf('PC1'))); }},
+        {en: 'Recover Fa0/1 and confirm PC1 works again', bn: 'Fa0/1 আবার চালু করো এবং PC1 কাজ করছে নিশ্চিত করো', hint: 'In real life, unplug ROGUE first. Then on SW1:\ninterface fa0/1\nshutdown\nno shutdown\nThen Ping test: PC1 → 192.168.1.1', check: s => { const p = s.cfg.SW1.ports['fa0/1']; return Boolean(p.ps && p.ps.violations > 0 && !p.errdis && !p.shut && s.ping('PC1', '192.168.1.1', {dry: true}).ok); }}
+      ]
+    },
+    {
       id: 'fix-lan', level: 1, topic: 'switch-interfaces', kind: 'fix', pingTo: '192.168.1.1', height: 355,
       title: ['Troubleshoot: nobody can reach the gateway', 'সমস্যা সমাধান: কেউ গেটওয়েতে পৌঁছাতে পারছে না'],
       brief: ['Users on this LAN report that nothing works. There are three separate faults on R1 and SW1. The PCs are configured correctly. Use show commands to find each fault, then fix it.', 'এই LAN-এর ব্যবহারকারীরা বলছে কিছুই কাজ করছে না। R1 আর SW1-এ তিনটি আলাদা ত্রুটি আছে। PC-গুলোর কনফিগারেশন ঠিক আছে। show কমান্ড দিয়ে প্রতিটি ত্রুটি খুঁজে বের করো, তারপর ঠিক করো।'],
@@ -208,14 +287,16 @@
     for (const d of lab.devices) {
       if (d.type === 'router') {
         const interfaces = {};
-        for (const i of d.ifaces) interfaces[i] = Object.assign({ip: '', mask: '', up: false, desc: '', aclIn: null, aclOut: null, nat: ''}, (d.pre.interfaces || {})[i] || {});
+        for (const i of d.ifaces) interfaces[i] = Object.assign({ip: '', mask: '', up: false, desc: '', aclIn: null, aclOut: null, nat: '', ip6: []}, (d.pre.interfaces || {})[i] || {});
+        for (const [n, i] of Object.entries(d.pre.interfaces || {})) if (!interfaces[n]) interfaces[n] = Object.assign({ip: '', mask: '', up: true, desc: '', aclIn: null, aclOut: null, nat: '', ip6: []}, i);
         const {interfaces: _i, ...rest} = d.pre;
-        cfg[d.id] = merge({hostname: 'Router', enableSecret: '', interfaces, routes: [], ospf: null, domain: '', rsa: 0, users: {}, vty: {transport: 'all', loginLocal: false}, acls: {}, nat: null, dhcp: {excluded: [], pools: {}, bindings: {}}, saved: false}, rest);
+        cfg[d.id] = merge({hostname: 'Router', enableSecret: '', interfaces, routes: [], routes6: [], v6routing: false, ospf: null, domain: '', rsa: 0, users: {}, vty: {transport: 'all', loginLocal: false}, acls: {}, nat: null, dhcp: {excluded: [], pools: {}, bindings: {}}, saved: false}, rest);
       } else if (d.type === 'switch') {
         const ports = {};
-        for (const p of d.ports) ports[p] = {mode: 'dynamic', vlan: 1, channel: null};
-        cfg[d.id] = merge({hostname: 'Switch', vlans: {1: 'default'}, ports, saved: false}, d.pre);
-      } else cfg[d.id] = {hostname: d.id, ip: d.dhcp ? '' : d.ip, mask: d.dhcp ? '' : d.mask, gw: d.dhcp ? '' : d.gw, dns: '', dhcp: Boolean(d.dhcp)};
+        for (const p of d.ports) ports[p] = {mode: 'dynamic', vlan: 1, channel: null, shut: false, errdis: false, ps: null};
+        cfg[d.id] = merge({hostname: 'Switch', vlans: {1: 'default'}, ports, stp: {mode: 'pvst', prio: {}}, saved: false}, d.pre);
+      } else if (d.type === 'hub') cfg[d.id] = {hostname: d.id};
+      else cfg[d.id] = {hostname: d.id, ip: d.dhcp ? '' : d.ip, mask: d.dhcp ? '' : d.mask, gw: d.dhcp ? '' : d.gw, dns: '', dhcp: Boolean(d.dhcp), ip6: d.ip6 || '', len6: d.len6 || 64, gw6: d.gw6 || ''};
     }
     return cfg;
   }
@@ -233,7 +314,9 @@
 
   function makeSim(lab, cfg) {
     const dev = id => lab.devices.find(d => d.id === id);
-    const natTable = [];
+    const natTable = [], events = [];
+    // Effective interfaces: a subinterface is up only when its parent is up and it has an 802.1Q tag.
+    const IFS = rid => { const all = cfg[rid].interfaces, out = {}; for (const [n, i] of Object.entries(all)) out[n] = i.parent ? {...i, up: Boolean(i.up && all[i.parent] && all[i.parent].up && i.vlan != null)} : i; return out; };
     const linkOf = (id, port) => lab.links.find(x => (x[0] === id && x[1] === port) || (x[2] === id && x[3] === port));
     const otherEnd = (id, port) => { const l = linkOf(id, port); if (!l) return null; return l[0] === id && l[1] === port ? [l[2], l[3]] : [l[0], l[1]]; };
     // EtherChannel: a member port bundles only when the far end is in a channel group with a compatible mode.
@@ -247,16 +330,18 @@
     // Effective layer-2 settings of a switch port (members follow their port-channel).
     function eff(id, port) {
       const p = cfg[id].ports[port];
+      if (p.shut || p.errdis) return {up: false, vlan: p.vlan, mode: p.mode};
       if (p.channel) { if (!bundled(id, port)) return {up: false}; const po = cfg[id].ports['po' + p.channel.group] || {mode: 'dynamic', vlan: 1}; return {up: true, mode: po.mode, vlan: po.vlan}; }
       return {up: true, mode: p.mode, vlan: p.vlan};
     }
-    function endUp(id, port) { const d = dev(id); if (d.type === 'router') return cfg[id].interfaces[port].up; if (d.type === 'switch') return eff(id, port).up; return true; }
+    function endUp(id, port) { const d = dev(id); if (d.type === 'router') return IFS(id)[port].up; if (d.type === 'switch') return eff(id, port).up; return true; }
+    const subsOf = (rid, port) => Object.entries(cfg[rid].interfaces).filter(([, i]) => i.parent === port && i.vlan != null);
     const linkUp = l => endUp(l[0], l[1]) && endUp(l[2], l[3]);
     const l3 = () => {
       const out = [];
       for (const d of lab.devices) {
         if (d.type === 'pc' && cfg[d.id].ip) out.push({dev: d.id, port: 'eth0', ip: cfg[d.id].ip, mask: cfg[d.id].mask});
-        if (d.type === 'router') for (const [name, i] of Object.entries(cfg[d.id].interfaces)) if (i.ip && i.up) out.push({dev: d.id, port: name, ip: i.ip, mask: i.mask});
+        if (d.type === 'router') for (const [name, i] of Object.entries(IFS(d.id))) if (i.ip && i.up) out.push({dev: d.id, port: name, ip: i.ip, mask: i.mask});
       }
       return out;
     };
@@ -267,6 +352,8 @@
       const union = (a, b) => { parent[find(a)] = find(b); };
       const ends = (id, port) => {
         const d = dev(id);
+        if (d.type === 'hub') return {nodes: {native: `${id}:bus`}};
+        if (d.type === 'router') { const subs = subsOf(id, port); if (subs.length) { const nodes = {1: `${id}:${port}`}; for (const [n, i] of subs) nodes[i.vlan] = `${id}:${n}`; return {trunk: true, nodes}; } }
         if (d.type !== 'switch') return {nodes: {native: `${id}:${port}`}};
         const e = eff(id, port), vl = cfg[id].vlans;
         if (e.mode === 'trunk') { const nodes = {}; for (const v of Object.keys(vl)) nodes[v] = `${id}:vlan${v}`; return {trunk: true, nodes}; }
@@ -281,6 +368,7 @@
       }
       return (id, port) => {
         const d = dev(id);
+        if (d.type === 'hub') return find(`${id}:bus`);
         if (d.type !== 'switch') return find(`${id}:${port}`);
         const e = eff(id, port); return find(`${id}:vlan${e.vlan}`);
       };
@@ -288,17 +376,17 @@
     const owner = (ip, seg, segOf) => l3().find(x => x.ip === ip && segOf(x.dev, x.port) === seg);
 
     function ospfCovers(rid, port) {
-      const o = cfg[rid].ospf, i = cfg[rid].interfaces[port];
+      const o = cfg[rid].ospf, i = IFS(rid)[port];
       if (!o || !i || !i.ip || !i.up) return false;
       return o.networks.some(n => ((ipToInt(i.ip) & ~ipToInt(n.wild)) >>> 0) === ((ipToInt(n.addr) & ~ipToInt(n.wild)) >>> 0) && n.area === 0);
     }
     function neighbors(rid, segOf) {
       const out = [];
-      for (const [port, i] of Object.entries(cfg[rid].interfaces)) {
+      for (const [port, i] of Object.entries(IFS(rid))) {
         if (!ospfCovers(rid, port) || cfg[rid].ospf.passive.includes(port)) continue;
         const seg = segOf(rid, port);
         for (const other of lab.devices.filter(d => d.type === 'router' && d.id !== rid)) {
-          for (const [op, oi] of Object.entries(cfg[other.id].interfaces)) {
+          for (const [op, oi] of Object.entries(IFS(other.id))) {
             if (segOf(other.id, op) === seg && ospfCovers(other.id, op) && !cfg[other.id].ospf.passive.includes(op) && sameNet(i.ip, oi.ip, i.mask)) out.push({router: other.id, ip: oi.ip, port});
           }
         }
@@ -308,12 +396,12 @@
     function learned(rid) {
       const segOf = segments();
       if (!cfg[rid].ospf) return [];
-      const own = new Set(Object.values(cfg[rid].interfaces).filter(i => i.ip && i.up).map(i => intToIp(netOf(i.ip, i.mask)) + '/' + i.mask));
+      const own = new Set(Object.values(IFS(rid)).filter(i => i.ip && i.up).map(i => intToIp(netOf(i.ip, i.mask)) + '/' + i.mask));
       const firstHop = {}, queue = [];
       for (const n of neighbors(rid, segOf)) if (!firstHop[n.router]) { firstHop[n.router] = n.ip; queue.push(n.router); }
       for (let k = 0; k < queue.length; k++) for (const n of neighbors(queue[k], segOf)) if (n.router !== rid && !firstHop[n.router]) { firstHop[n.router] = firstHop[queue[k]]; queue.push(n.router); }
       const routes = [];
-      for (const r of queue) for (const [port, i] of Object.entries(cfg[r].interfaces)) {
+      for (const r of queue) for (const [port, i] of Object.entries(IFS(r))) {
         if (!ospfCovers(r, port)) continue;
         const key = intToIp(netOf(i.ip, i.mask)) + '/' + i.mask;
         if (own.has(key) || routes.some(x => x.key === key)) continue;
@@ -323,7 +411,7 @@
     }
     function lookup(rid, ip) {
       const c = cfg[rid], candidates = [];
-      for (const [port, i] of Object.entries(c.interfaces)) if (i.ip && i.up && sameNet(i.ip, ip, i.mask)) candidates.push({len: maskLen(i.mask), kind: 'C', port});
+      for (const [port, i] of Object.entries(IFS(rid))) if (i.ip && i.up && sameNet(i.ip, ip, i.mask)) candidates.push({len: maskLen(i.mask), kind: 'C', port});
       for (const r of c.routes) if (sameNet(r.net, ip, r.mask)) candidates.push({len: maskLen(r.mask), kind: 'S', nh: r.nh, exitIf: r.exitIf});
       for (const r of learned(rid)) if (sameNet(r.net, ip, r.mask)) candidates.push({len: maskLen(r.mask), kind: 'O', nh: r.nh});
       candidates.sort((a, b) => b.len - a.len || 'CSO'.indexOf(a.kind) - 'CSO'.indexOf(b.kind));
@@ -336,7 +424,7 @@
       const segOf = segments(), path = [fromId], name = id => cfg[id].hostname || id;
       const fail = reason => ({ok: false, path, reason});
       let dst = dstIp, src = srcIp, at = fromId, inPort = null, guard = 0;
-      const aclDrop = (rid, port, dir) => { const i = cfg[rid].interfaces[port]; const n = dir === 'in' ? i.aclIn : i.aclOut; return aclPermits(cfg[rid], n, src) ? null : L(`${name(rid)} dropped the packet: access list ${n} (${dir} on ${ifLong(port)}) does not permit ${src}.`, `${name(rid)} প্যাকেটটি ফেলে দিয়েছে: access list ${n} (${ifLong(port)}-এ ${dir === 'in' ? 'in' : 'out'}) ${src}-কে অনুমতি দেয় না।`); };
+      const aclDrop = (rid, port, dir) => { const i = IFS(rid)[port]; const n = dir === 'in' ? i.aclIn : i.aclOut; return aclPermits(cfg[rid], n, src) ? null : L(`${name(rid)} dropped the packet: access list ${n} (${dir} on ${ifLong(port)}) does not permit ${src}.`, `${name(rid)} প্যাকেটটি ফেলে দিয়েছে: access list ${n} (${ifLong(port)}-এ ${dir === 'in' ? 'in' : 'out'}) ${src}-কে অনুমতি দেয় না।`); };
       const arrive = o => { path.push(o.dev); if (dev(o.dev).type === 'router') { const drop = aclDrop(o.dev, o.port, 'in'); if (drop) return drop; at = o.dev; inPort = o.port; } else at = o.dev; return null; };
       if (dev(fromId).type === 'pc') {
         const me = cfg[fromId];
@@ -348,13 +436,13 @@
           nh = me.gw;
         }
         const o = owner(nh, segOf(fromId, 'eth0'), segOf);
-        if (!o) return fail(nh === dst ? L(`Nothing on ${fromId}'s LAN answers at ${dst}. Check cabling, VLANs and that the interface is up.`, `${fromId}-এর LAN-এ ${dst}-এ কেউ সাড়া দিচ্ছে না। কেবল, VLAN আর ইন্টারফেস চালু কিনা দেখো।`) : L(`${fromId} can't reach its gateway ${nh}. Is the router interface addressed and up, and is the port in the right VLAN?`, `${fromId} তার গেটওয়ে ${nh}-এ পৌঁছাতে পারছে না। রাউটারের ইন্টারফেসে ঠিকানা আছে ও চালু তো, আর পোর্টটি সঠিক VLAN-এ তো?`));
+        if (!o) return fail(nh === dst && dst !== me.gw ? L(`Nothing on ${fromId}'s LAN answers at ${dst}. Check cabling, VLANs and that the interface is up.`, `${fromId}-এর LAN-এ ${dst}-এ কেউ সাড়া দিচ্ছে না। কেবল, VLAN আর ইন্টারফেস চালু কিনা দেখো।`) : L(`${fromId} can't reach its gateway ${nh}. Is the router interface addressed and up, and is the port in the right VLAN?`, `${fromId} তার গেটওয়ে ${nh}-এ পৌঁছাতে পারছে না। রাউটারের ইন্টারফেসে ঠিকানা আছে ও চালু তো, আর পোর্টটি সঠিক VLAN-এ তো?`));
         const drop = arrive(o); if (drop) return fail(drop);
         if (dev(at).type === 'pc') return {ok: true, path, src};
       }
       while (guard++ < 12) {
         const c = cfg[at];
-        if (Object.values(c.interfaces).some(i => i.ip === dst && i.up)) {
+        if (Object.values(IFS(at)).some(i => i.ip === dst && i.up)) {
           const back = ctx.nat[`${at}|${dst}`];
           if (!back) return {ok: true, path, src};
           dst = back; // NAT: translate the inside global address back to the inside local one
@@ -364,8 +452,8 @@
         let egress, o;
         if (route.kind === 'C') egress = route.port;
         else if (route.exitIf) egress = route.exitIf;
-        else { const conn = Object.entries(c.interfaces).find(([, i]) => i.ip && i.up && sameNet(i.ip, route.nh, i.mask)); egress = conn && conn[0]; }
-        if (!egress || !c.interfaces[egress]?.up) return fail(L(`${name(at)} sends traffic for ${dst} to ${route.nh || ifLong(route.exitIf)}, but that next hop isn't reachable.`, `${name(at)} ${dst}-এর ট্রাফিক ${route.nh || ifLong(route.exitIf)}-এ পাঠায়, কিন্তু ওই next hop-এ পৌঁছানো যায় না।`));
+        else { const conn = Object.entries(IFS(at)).find(([, i]) => i.ip && i.up && sameNet(i.ip, route.nh, i.mask)); egress = conn && conn[0]; }
+        if (!egress || !IFS(at)[egress]?.up) return fail(L(`${name(at)} sends traffic for ${dst} to ${route.nh || ifLong(route.exitIf)}, but that next hop isn't reachable.`, `${name(at)} ${dst}-এর ট্রাফিক ${route.nh || ifLong(route.exitIf)}-এ পাঠায়, কিন্তু ওই next hop-এ পৌঁছানো যায় না।`));
         if (inPort && c.interfaces[inPort]?.nat === 'inside' && c.interfaces[egress].nat === 'outside' && natMatches(c, src)) {
           const g = c.interfaces[c.nat.iface]?.ip;
           if (g) { ctx.nat[`${at}|${g}`] = src; ctx.log.push({router: at, local: src, global: g, dst: dstIp}); src = g; }
@@ -383,15 +471,18 @@
       }
       return fail(L('The packet looped between routers. Check the static routes.', 'প্যাকেট রাউটারগুলোর মধ্যে ঘুরছে। Static route দেখো।'));
     }
-    const ipOf = id => { const d = dev(id); return d.type === 'pc' ? cfg[id].ip : (Object.values(cfg[id].interfaces).find(i => i.ip && i.up) || {}).ip; };
-    function ping(fromId, dstIp) {
-      if (!isIp(dstIp)) return {ok: false, path: [fromId], reason: L('Enter a valid IPv4 address.', 'সঠিক IPv4 ঠিকানা দাও।')};
-      const srcIp = dev(fromId).type === 'pc' ? cfg[fromId].ip : (() => { const r = lookup(fromId, dstIp); if (r && r.kind === 'C') return cfg[fromId].interfaces[r.port].ip; const conn = r && Object.entries(cfg[fromId].interfaces).find(([n, i]) => i.ip && i.up && (n === r.exitIf || (r.nh && sameNet(i.ip, r.nh, i.mask)))); return conn ? conn[1].ip : ipOf(fromId); })();
+    const ipOf = id => { const d = dev(id); return d.type === 'pc' ? cfg[id].ip : (Object.values(IFS(id)).find(i => i.ip && i.up) || {}).ip; };
+    function ping(fromId, dstIp, opts = {}) {
+      if (!isIp(dstIp) && isIp6(dstIp)) return ping6(fromId, dstIp);
+      if (!isIp(dstIp)) return {ok: false, path: [fromId], reason: L('Enter a valid IPv4 or IPv6 address.', 'সঠিক IPv4 বা IPv6 ঠিকানা দাও।')};
+      if (dev(fromId).type === 'pc') { const blocked = secure(fromId, opts.dry); if (blocked) return {ok: false, path: [fromId], reason: blocked}; }
+      const srcIp = dev(fromId).type === 'pc' ? cfg[fromId].ip : (() => { const r = lookup(fromId, dstIp); if (r && r.kind === 'C') return IFS(fromId)[r.port].ip; const conn = r && Object.entries(IFS(fromId)).find(([n, i]) => i.ip && i.up && (n === r.exitIf || (r.nh && sameNet(i.ip, r.nh, i.mask)))); return conn ? conn[1].ip : ipOf(fromId); })();
       const ctx = {nat: {}, log: []};
       const go = forward(fromId, dstIp, srcIp, ctx);
       if (!go.ok) return go;
       const target = go.path[go.path.length - 1];
       if (target === fromId) return go;
+      if (dev(target).type === 'pc') { const blocked = secure(target, opts.dry); if (blocked) return {ok: false, path: go.path, reason: L('The request arrived, but the reply is blocked: ', 'অনুরোধ পৌঁছেছে, কিন্তু উত্তর আটকে গেছে: ') + blocked}; }
       const back = forward(target, go.src, dstIp, ctx);
       if (!back.ok) return {ok: false, path: go.path, reason: L(`The request reached ${cfg[target].hostname || target}, but the reply can't get back: `, `অনুরোধ ${cfg[target].hostname || target}-এ পৌঁছেছে, কিন্তু উত্তর ফিরতে পারছে না: `) + back.reason};
       for (const e of ctx.log) if (!natTable.some(x => x.router === e.router && x.local === e.local && x.dst === e.dst)) natTable.push(e);
@@ -421,8 +512,123 @@
       const anyRouter = l3().some(x => dev(x.dev).type === 'router' && segOf(x.dev, x.port) === seg);
       return fail(anyRouter ? L('No DHCP offer received. The router on this LAN has no pool for this network.', 'কোনো DHCP অফার আসেনি। এই LAN-এর রাউটারে এই নেটওয়ার্কের জন্য pool নেই।') : L('No DHCP offer received. No DHCP server is reachable on this LAN (is the router interface up?).', 'কোনো DHCP অফার আসেনি। এই LAN-এ কোনো DHCP সার্ভারে পৌঁছানো যায় না (রাউটারের ইন্টারফেস চালু তো?)।'));
     }
+    // ----- IPv6 -----
+    const l3v6 = () => {
+      const out = [];
+      for (const d of lab.devices) {
+        if (d.type === 'pc' && cfg[d.id].ip6) out.push({dev: d.id, port: 'eth0', addr: cfg[d.id].ip6, len: cfg[d.id].len6});
+        if (d.type === 'router') for (const [name, i] of Object.entries(IFS(d.id))) if (i.up) for (const a of i.ip6 || []) out.push({dev: d.id, port: name, addr: a.addr, len: a.len});
+      }
+      return out;
+    };
+    const owner6 = (addr, seg, segOf) => l3v6().find(x => x.addr === addr && segOf(x.dev, x.port) === seg);
+    function lookup6(rid, dst) {
+      const d = parse6(dst), cands = [];
+      for (const [port, i] of Object.entries(IFS(rid))) if (i.up) for (const a of i.ip6 || []) if (net6(parse6(a.addr), a.len) === net6(d, a.len)) cands.push({len: a.len, kind: 'C', port});
+      for (const r of cfg[rid].routes6 || []) if (net6(parse6(r.net), r.len) === net6(d, r.len)) cands.push({len: r.len, kind: 'S', nh: r.nh});
+      cands.sort((a, b) => b.len - a.len || 'CS'.indexOf(a.kind) - 'CS'.indexOf(b.kind));
+      return cands[0] || null;
+    }
+    function forward6(fromId, dst) {
+      const segOf = segments(), path = [fromId], name = id => cfg[id].hostname || id, fail = reason => ({ok: false, path, reason});
+      let at = fromId, guard = 0;
+      if (dev(fromId).type === 'pc') {
+        const me = cfg[fromId];
+        if (!me.ip6) return fail(L(`${fromId} has no IPv6 address.`, `${fromId}-এর IPv6 ঠিকানা নেই।`));
+        let nh = dst;
+        if (net6(parse6(me.ip6), me.len6) !== net6(parse6(dst), me.len6)) { if (!me.gw6) return fail(L(`${fromId} has no IPv6 default gateway.`, `${fromId}-এ IPv6 ডিফল্ট গেটওয়ে নেই।`)); nh = me.gw6; }
+        const o = owner6(nh, segOf(fromId, 'eth0'), segOf);
+        if (!o) return fail(nh === dst && dst !== me.gw6 ? L(`Nothing on ${fromId}'s LAN answers at ${dst}.`, `${fromId}-এর LAN-এ ${dst}-এ কেউ সাড়া দিচ্ছে না।`) : L(`${fromId} can't reach its IPv6 gateway ${nh}. Does the router interface have that IPv6 address, and is it up?`, `${fromId} তার IPv6 গেটওয়ে ${nh}-এ পৌঁছাতে পারছে না। রাউটারের ইন্টারফেসে কি ওই IPv6 ঠিকানা আছে, আর চালু তো?`));
+        path.push(o.dev); at = o.dev;
+        if (dev(at).type === 'pc') return {ok: true, path};
+      }
+      while (guard++ < 12) {
+        if (Object.values(IFS(at)).some(i => i.up && (i.ip6 || []).some(a => a.addr === dst))) return {ok: true, path};
+        if (!cfg[at].v6routing && at !== fromId) return fail(L(`${name(at)} received the packet but is not routing IPv6. Enable "ipv6 unicast-routing" on it.`, `${name(at)} প্যাকেট পেয়েছে কিন্তু IPv6 রাউট করছে না। এতে "ipv6 unicast-routing" চালু করো।`));
+        const r = lookup6(at, dst);
+        if (!r) return fail(L(`${name(at)} has no IPv6 route to ${dst}. Add one with "ipv6 route".`, `${name(at)}-এ ${dst}-এ যাওয়ার IPv6 রাউট নেই। "ipv6 route" দিয়ে যোগ করো।`));
+        let o;
+        if (r.kind === 'C') o = owner6(dst, segOf(at, r.port), segOf);
+        else { const conn = Object.entries(IFS(at)).find(([, i]) => i.up && (i.ip6 || []).some(a => net6(parse6(a.addr), a.len) === net6(parse6(r.nh), a.len))); o = conn && owner6(r.nh, segOf(at, conn[0]), segOf); if (o && dev(o.dev).type !== 'router') o = null; }
+        if (!o) return fail(r.kind === 'C' ? L(`${name(at)} is connected to that network, but nothing answers at ${dst}.`, `${name(at)} ওই নেটওয়ার্কে যুক্ত, কিন্তু ${dst}-এ কেউ সাড়া দিচ্ছে না।`) : L(`${name(at)} sends IPv6 traffic for ${dst} to ${r.nh}, but that next hop isn't reachable.`, `${name(at)} ${dst}-এর IPv6 ট্রাফিক ${r.nh}-এ পাঠায়, কিন্তু ওই next hop-এ পৌঁছানো যায় না।`));
+        path.push(o.dev); at = o.dev;
+        if (dev(at).type === 'pc') return {ok: true, path};
+      }
+      return fail(L('The packet looped between routers. Check the IPv6 routes.', 'প্যাকেট রাউটারগুলোর মধ্যে ঘুরছে। IPv6 রাউট দেখো।'));
+    }
+    function ping6(fromId, dstRaw) {
+      const dst = norm6(dstRaw);
+      if (!dst) return {ok: false, path: [fromId], reason: L('Enter a valid IPv6 address.', 'সঠিক IPv6 ঠিকানা দাও।')};
+      const go = forward6(fromId, dst);
+      if (!go.ok) return go;
+      const target = go.path[go.path.length - 1];
+      if (target === fromId) return go;
+      let src = dev(fromId).type === 'pc' ? cfg[fromId].ip6 : '';
+      if (!src) { const r = lookup6(fromId, dst); const i = r && r.kind === 'C' ? IFS(fromId)[r.port] : Object.values(IFS(fromId)).find(x => x.up && (x.ip6 || []).length); src = i && i.ip6 && i.ip6[0] ? i.ip6[0].addr : ''; }
+      const back = forward6(target, src);
+      if (!back.ok) return {ok: false, path: go.path, reason: L(`The request reached ${cfg[target].hostname || target}, but the reply can't get back: `, `অনুরোধ ${cfg[target].hostname || target}-এ পৌঁছেছে, কিন্তু উত্তর ফিরতে পারছে না: `) + back.reason};
+      return go;
+    }
+    // ----- spanning tree (802.1D/RSTP roles for one VLAN; equal-cost ties broken by bridge ID, then port ID) -----
+    const portCost = p => (/^fa/.test(p) ? 19 : 4);
+    const macOfSw = id => cfg[id].mac || dev(id).mac || '0000.0000.0000';
+    const bidOf = (id, vlan = 1) => ({prio: (cfg[id].stp && cfg[id].stp.prio && cfg[id].stp.prio[vlan] != null ? cfg[id].stp.prio[vlan] : 32768) + vlan, mac: macOfSw(id)});
+    const cmpBid = (a, b) => a.prio - b.prio || (a.mac < b.mac ? -1 : a.mac > b.mac ? 1 : 0);
+    function stp(vlan = 1) {
+      const sws = lab.devices.filter(d => d.type === 'switch').map(d => d.id);
+      if (!sws.length) return null;
+      const pid = (id, port) => dev(id).ports.indexOf(port) + 1;
+      const sl = lab.links.filter(l => dev(l[0]).type === 'switch' && dev(l[2]).type === 'switch' && linkUp(l));
+      const root = sws.slice().sort((a, b) => cmpBid(bidOf(a, vlan), bidOf(b, vlan)))[0];
+      const cost = {[root]: 0};
+      for (let k = 0; k < sws.length + 1; k++) for (const [a, ap, b, bp] of sl) { if (cost[a] != null && (cost[b] == null || cost[a] + portCost(bp) < cost[b])) cost[b] = cost[a] + portCost(bp); if (cost[b] != null && (cost[a] == null || cost[b] + portCost(ap) < cost[a])) cost[a] = cost[b] + portCost(ap); }
+      const rootPort = {};
+      for (const id of sws) {
+        if (id === root || cost[id] == null) continue;
+        const cands = [];
+        for (const [a, ap, b, bp] of sl) { if (a === id) cands.push({port: ap, c: cost[b] + portCost(ap), n: bidOf(b, vlan), np: pid(b, bp)}); if (b === id) cands.push({port: bp, c: cost[a] + portCost(bp), n: bidOf(a, vlan), np: pid(a, ap)}); }
+        cands.sort((x, y) => x.c - y.c || cmpBid(x.n, y.n) || x.np - y.np);
+        if (cands[0]) rootPort[id] = cands[0].port;
+      }
+      const ports = {};
+      for (const id of sws) { ports[id] = {}; for (const p of dev(id).ports) { const e = eff(id, p); const l = linkOf(id, p); if (e.up && l && linkUp(l)) ports[id][p] = {role: 'Desg', state: 'FWD', cost: portCost(p), id: pid(id, p)}; } }
+      for (const [a, ap, b, bp] of sl) {
+        const A = [cost[a] ?? 1e9, bidOf(a, vlan), pid(a, ap)], B = [cost[b] ?? 1e9, bidOf(b, vlan), pid(b, bp)];
+        const aDesg = A[0] - B[0] || cmpBid(A[1], B[1]) || A[2] - B[2];
+        const [dId, dP, oId, oP] = aDesg < 0 ? [a, ap, b, bp] : [b, bp, a, ap];
+        ports[dId][dP] = {...ports[dId][dP], role: 'Desg', state: 'FWD'};
+        ports[oId][oP] = {...ports[oId][oP], role: rootPort[oId] === oP ? 'Root' : 'Altn', state: rootPort[oId] === oP ? 'FWD' : 'BLK'};
+      }
+      return {root, cost, rootPort, ports, bid: id => bidOf(id, vlan)};
+    }
+    // ----- port security: switches learn a PC's MAC on the access port it enters -----
+    const macOf = id => cfg[id].mac || dev(id).mac || ('0050.7966.68' + String(lab.devices.indexOf(dev(id)) + 1).padStart(2, '0'));
+    function edgePort(pcId) {
+      const o = otherEnd(pcId, 'eth0'); if (!o) return null;
+      if (dev(o[0]).type === 'switch') return o;
+      if (dev(o[0]).type === 'hub') for (const l of lab.links.filter(x => x[0] === o[0] || x[2] === o[0])) { const far = l[0] === o[0] ? [l[2], l[3]] : [l[0], l[1]]; if (dev(far[0]).type === 'switch') return far; }
+      return null;
+    }
+    function secure(pcId, dry) {
+      const ep = edgePort(pcId); if (!ep) return null;
+      const [sw, port] = ep, p = cfg[sw].ports[port];
+      if (!p || !p.ps || !p.ps.on || p.shut || p.errdis) return null;
+      const mac = macOf(pcId), ps = p.ps, known = ps.sticky.includes(mac) || ps.dyn.includes(mac);
+      if (!dry) ps.last = mac;
+      if (known) return null;
+      if (ps.sticky.length + ps.dyn.length < ps.max) { if (!dry) (ps.stickyOn ? ps.sticky : ps.dyn).push(mac); return null; }
+      const short = ifLong(port).replace('FastEthernet', 'Fa').replace('GigabitEthernet', 'Gi'), host = cfg[sw].hostname;
+      if (!dry) {
+        ps.violations = (ps.violations || 0) + 1;
+        if (ps.mode === 'shutdown') { p.errdis = true; events.push({dev: sw, text: `%PM-4-ERR_DISABLE: psecure-violation error detected on ${short}, putting ${short} in err-disable state`}); }
+        else if (ps.mode === 'restrict') events.push({dev: sw, text: `%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address ${mac} on port ${short}.`});
+      }
+      return ps.mode === 'shutdown'
+        ? L(`${host} ${short} shut itself down: ${pcId}'s MAC address ${mac} is not allowed (maximum ${ps.max}). The port is now err-disabled.`, `${host} ${short} নিজেকে বন্ধ করে দিয়েছে: ${pcId}-এর MAC ঠিকানা ${mac} অনুমোদিত নয় (সর্বোচ্চ ${ps.max})। পোর্টটি এখন err-disabled।`)
+        : L(`${host} ${short} drops frames from ${pcId} (${mac}): port security allows only ${ps.max} MAC address${ps.max > 1 ? 'es' : ''}.`, `${host} ${short} ${pcId} (${mac})-এর frame ফেলে দেয়: port security শুধু ${ps.max}টি MAC ঠিকানা অনুমতি দেয়।`);
+    }
     const routeFor = (rid, ip) => { const r = lookup(rid, ip); return Boolean(r && r.kind !== 'C'); };
-    return {cfg, ping, learned, routeFor, ospfOn: ospfCovers, lookup, bundled, eff, linkUp, dhcpRequest, natTable, aclPermits: (rid, n, ip) => aclPermits(cfg[rid], n, ip)};
+    return {cfg, ping6, forward6, lookup6, stp, macOf, secure, events, ping, learned, routeFor, ospfOn: ospfCovers, lookup, bundled, eff, linkUp, dhcpRequest, natTable, aclPermits: (rid, n, ip) => aclPermits(cfg[rid], n, ip)};
   }
 
   // ---------- IOS-like shell ----------
@@ -438,6 +644,8 @@
         if (w === undefined) return {partial: true};
         if (tk === '<if>') { let key = ifKey(w); if (!key && words[i + 1] !== undefined) { key = ifKey(w + words[i + 1]); if (key) i++; } if (!key) return null; args.push(key); i++; continue; }
         if (tk === '<ip>' && !isIp(w)) return null;
+        if (tk === '<ip6>' && !isIp6(w)) return null;
+        if (tk === '<ip6p>' && !pfx6(w)) return null;
         if (tk === '<num>' && !/^\d+$/.test(w)) return null;
         args.push(tk === '<num>' ? Number(w) : w); i++;
         continue;
@@ -461,8 +669,8 @@
 
     const showIpIntBrief = () => {
       const rows = [['Interface', 'IP-Address', 'OK?', 'Method', 'Status', 'Protocol']];
-      if (routerOnly) for (const [n, i] of Object.entries(c.interfaces)) rows.push([ifLong(n), i.ip || 'unassigned', 'YES', i.ip ? 'manual' : 'unset', i.up ? 'up' : 'administratively down', i.up ? (linkUp(n) ? 'up' : 'down') : 'down']);
-      else for (const n of Object.keys(c.ports)) rows.push([ifLong(n), 'unassigned', 'YES', 'unset', linkUp(n) ? 'up' : 'down', linkUp(n) ? 'up' : 'down']);
+      if (routerOnly) for (const [n, i] of Object.entries(c.interfaces)) { const par = i.parent ? c.interfaces[i.parent] : null; const adminUp = i.up && (!par || par.up); rows.push([ifLong(n), i.ip || 'unassigned', 'YES', i.ip ? 'manual' : 'unset', adminUp ? 'up' : 'administratively down', adminUp && linkUp(i.parent || n) && (!par || i.vlan != null) ? 'up' : 'down']); }
+      else for (const n of Object.keys(c.ports)) rows.push([ifLong(n), 'unassigned', 'YES', 'unset', c.ports[n].shut ? 'administratively down' : linkUp(n) ? 'up' : 'down', linkUp(n) ? 'up' : c.ports[n].errdis ? 'down (err-disabled)' : 'down']);
       if (switchOnly) rows.forEach(r => { r[0] = r[0].replace('GigabitEthernet', 'Gi').replace('FastEthernet', 'Fa'); });
       say(rows.map(r => r[0].padEnd(23) + r[1].padEnd(16) + r[2].padEnd(4) + r[3].padEnd(7) + r[4].padEnd(22) + r[5]).join('\n'));
     };
@@ -470,7 +678,7 @@
     const showRoute = () => {
       const dflt = c.routes.find(r => r.net === '0.0.0.0' && r.mask === '0.0.0.0');
       const lines = ['Codes: C - connected, L - local, S - static, O - OSPF, * - candidate default', '', dflt ? `Gateway of last resort is ${dflt.nh || ifLong(dflt.exitIf)} to network 0.0.0.0` : 'Gateway of last resort is not set', ''];
-      for (const [n, i] of Object.entries(c.interfaces)) if (i.ip && i.up) { lines.push(`C        ${intToIp(netOf(i.ip, i.mask))}/${maskLen(i.mask)} is directly connected, ${ifLong(n)}`); lines.push(`L        ${i.ip}/32 is directly connected, ${ifLong(n)}`); }
+      for (const [n, i] of Object.entries(c.interfaces)) if (i.ip && i.up && (!i.parent || (c.interfaces[i.parent].up && i.vlan != null))) { lines.push(`C        ${intToIp(netOf(i.ip, i.mask))}/${maskLen(i.mask)} is directly connected, ${ifLong(n)}`); lines.push(`L        ${i.ip}/32 is directly connected, ${ifLong(n)}`); }
       for (const r of c.routes) lines.push(`${r.net === '0.0.0.0' && r.mask === '0.0.0.0' ? 'S*' : 'S '}       ${r.net}/${maskLen(r.mask)} ${r.exitIf ? `is directly connected, ${ifLong(r.exitIf)}` : `[1/0] via ${r.nh}`}`);
       for (const r of sim.learned(devId)) lines.push(`O        ${r.net}/${maskLen(r.mask)} [110/2] via ${r.nh}`);
       say(lines.length > 4 ? lines.join('\n') : lines.concat(['% No routes (no interfaces are up with an address).']).join('\n'));
@@ -484,14 +692,18 @@
         lines.push('!');
         for (const [a, b] of c.dhcp.excluded) lines.push(`ip dhcp excluded-address ${a}${b && b !== a ? ' ' + b : ''}`);
         for (const [name, pl] of Object.entries(c.dhcp.pools)) { lines.push(`ip dhcp pool ${name}`); if (pl.net) lines.push(` network ${pl.net} ${pl.mask}`); if (pl.gw) lines.push(` default-router ${pl.gw}`); if (pl.dns) lines.push(` dns-server ${pl.dns}`); lines.push('!'); }
-        for (const [n, i] of Object.entries(c.interfaces)) { lines.push(`interface ${ifLong(n)}`); if (i.desc) lines.push(` description ${i.desc}`); lines.push(i.ip ? ` ip address ${i.ip} ${i.mask}` : ' no ip address'); if (i.aclIn != null) lines.push(` ip access-group ${i.aclIn} in`); if (i.aclOut != null) lines.push(` ip access-group ${i.aclOut} out`); if (i.nat) lines.push(` ip nat ${i.nat}`); if (!i.up) lines.push(' shutdown'); lines.push('!'); }
+        for (const [n, i] of Object.entries(c.interfaces)) { lines.push(`interface ${ifLong(n)}`); if (i.desc) lines.push(` description ${i.desc}`); if (i.vlan != null) lines.push(` encapsulation dot1Q ${i.vlan}`); lines.push(i.ip ? ` ip address ${i.ip} ${i.mask}` : ' no ip address'); for (const x of i.ip6 || []) lines.push(` ipv6 address ${x.addr.toUpperCase()}/${x.len}`); if (i.aclIn != null) lines.push(` ip access-group ${i.aclIn} in`); if (i.aclOut != null) lines.push(` ip access-group ${i.aclOut} out`); if (i.nat) lines.push(` ip nat ${i.nat}`); if (!i.up) lines.push(' shutdown'); lines.push('!'); }
+        if (c.v6routing) lines.splice(4, 0, 'ipv6 unicast-routing', '!');
         if (c.nat) lines.push(`ip nat inside source list ${c.nat.list} interface ${ifLong(c.nat.iface)}${c.nat.overload ? ' overload' : ''}`);
         if (c.ospf) { lines.push(`router ospf ${c.ospf.pid}`); if (c.ospf.rid) lines.push(` router-id ${c.ospf.rid}`); for (const p of c.ospf.passive) lines.push(` passive-interface ${ifLong(p)}`); for (const n of c.ospf.networks) lines.push(` network ${n.addr} ${n.wild} area ${n.area}`); lines.push('!'); }
         for (const r of c.routes) lines.push(`ip route ${r.net} ${r.mask} ${r.nh || ifLong(r.exitIf)}`);
+        for (const r of c.routes6 || []) lines.push(`ipv6 route ${r.net.toUpperCase()}/${r.len} ${r.nh.toUpperCase()}`);
         for (const [n, list] of Object.entries(c.acls)) for (const e of list) lines.push(`access-list ${n} ${e.action} ${aclText(e)}`);
         lines.push('!', 'line vty 0 4', c.vty.loginLocal ? ' login local' : ' login', ` transport input ${c.vty.transport}`);
       } else {
-        for (const [n, p] of Object.entries(c.ports)) { lines.push(`interface ${ifLong(n)}`); if (p.mode !== 'dynamic') lines.push(` switchport mode ${p.mode}`); if (p.vlan !== 1) lines.push(` switchport access vlan ${p.vlan}`); if (p.channel) lines.push(` channel-group ${p.channel.group} mode ${p.channel.mode}`); lines.push('!'); }
+        for (const [n, p] of Object.entries(c.ports)) { lines.push(`interface ${ifLong(n)}`); if (p.mode !== 'dynamic') lines.push(` switchport mode ${p.mode}`); if (p.vlan !== 1) lines.push(` switchport access vlan ${p.vlan}`); if (p.channel) lines.push(` channel-group ${p.channel.group} mode ${p.channel.mode}`); if (p.ps) { if (p.ps.on) lines.push(' switchport port-security'); if (p.ps.max !== 1) lines.push(` switchport port-security maximum ${p.ps.max}`); if (p.ps.stickyOn) lines.push(' switchport port-security mac-address sticky'); for (const m of p.ps.sticky) lines.push(` switchport port-security mac-address sticky ${m}`); if (p.ps.mode !== 'shutdown') lines.push(` switchport port-security violation ${p.ps.mode}`); } if (p.portfast) lines.push(' spanning-tree portfast'); if (p.shut) lines.push(' shutdown'); lines.push('!'); }
+        if (c.stp && c.stp.mode !== 'pvst') lines.splice(4, 0, `spanning-tree mode ${c.stp.mode}`);
+        for (const [v, pr] of Object.entries((c.stp && c.stp.prio) || {})) lines.splice(4, 0, `spanning-tree vlan ${v} priority ${pr}`);
       }
       lines.push('end');
       say(lines.join('\n'));
@@ -543,6 +755,30 @@
       iface().channel = {group, mode};
       if (!c.ports['po' + group]) { c.ports['po' + group] = {mode: 'dynamic', vlan: 1, channel: null, po: true}; say(`Creating a port-channel interface Port-channel ${group}`, 'sys'); }
     };
+    function psSet(fn, enabling) {
+      if (!switchOnly) return err('% Invalid input detected.');
+      const p = iface();
+      if (p.mode !== 'access') return err(`Command rejected: ${ifLong(sh.iface)} is a ${p.mode === 'trunk' ? 'trunk' : 'dynamic'} port. Use "switchport mode access" first.`);
+      p.ps ??= {on: false, max: 1, stickyOn: false, mode: 'shutdown', sticky: [], dyn: [], violations: 0, last: ''};
+      fn(p.ps);
+    }
+    function showPs(port) {
+      if (!switchOnly) return err('% Invalid input detected.');
+      const p = c.ports[port]; if (!p) return err('% Invalid interface');
+      const ps = p.ps || {on: false, max: 1, stickyOn: false, mode: 'shutdown', sticky: [], dyn: [], violations: 0, last: ''};
+      say([`Port Security              : ${ps.on ? 'Enabled' : 'Disabled'}`, `Port Status                : ${!ps.on ? 'Secure-down' : p.errdis ? 'Secure-shutdown' : 'Secure-up'}`, `Violation Mode             : ${ps.mode[0].toUpperCase() + ps.mode.slice(1)}`, 'Aging Time                 : 0 mins', `Maximum MAC Addresses      : ${ps.max}`, `Total MAC Addresses        : ${ps.sticky.length + ps.dyn.length}`, 'Configured MAC Addresses   : 0', `Sticky MAC Addresses       : ${ps.sticky.length}`, `Last Source Address:Vlan   : ${ps.last ? ps.last + ':' + p.vlan : '0000.0000.0000:0'}`, `Security Violation Count   : ${ps.violations || 0}`].join('\n'));
+    }
+    function showStp(vlan) {
+      if (!switchOnly) return err('% Invalid input detected.');
+      const t = sim.stp(vlan); if (!t) return;
+      if (vlan !== 1 && !c.vlans[vlan]) return err(`% VLAN ${vlan} does not exist in this lab (only VLAN 1 runs spanning tree here).`);
+      c.stpSeen = true; c.stpSeenRoot = t.root;
+      const rb = t.bid(t.root), me = t.bid(devId), rp = t.rootPort[devId];
+      const nm = n => ifLong(n).replace('GigabitEthernet', 'Gi').replace('FastEthernet', 'Fa');
+      const lines = [`VLAN${String(vlan).padStart(4, '0')}`, `  Spanning tree enabled protocol ${c.stp.mode === 'rapid-pvst' ? 'rstp' : 'ieee'}`, `  Root ID    Priority    ${rb.prio}`, `             Address     ${rb.mac}`, t.root === devId ? '             This bridge is the root' : `             Cost        ${t.cost[devId]}`, ...(t.root === devId ? [] : [`             Port        ${d.ports.indexOf(rp) + 1} (${ifLong(rp)})`]), '', `  Bridge ID  Priority    ${me.prio}  (priority ${me.prio - vlan} sys-id-ext ${vlan})`, `             Address     ${me.mac}`, '', 'Interface           Role Sts Cost      Prio.Nbr Type', '------------------- ---- --- --------- -------- --------------------------------'];
+      for (const [n, x] of Object.entries(t.ports[devId] || {})) lines.push(`${nm(n).padEnd(20)}${x.role.padEnd(5)}${x.state.padEnd(4)}${String(x.cost).padEnd(10)}128.${String(x.id).padEnd(5)}${c.stp.mode === 'rapid-pvst' ? 'P2p' : 'P2p'}`);
+      say(lines.join('\n'));
+    }
     const showEther = () => {
       const groups = [...new Set(Object.values(c.ports).filter(p => p.channel).map(p => p.channel.group))].sort((a, b) => a - b);
       const lines = ['Flags:  D - down        P - bundled in port-channel', '        I - stand-alone s - suspended', '        S - Layer2      U - in use', '', `Number of channel-groups in use: ${groups.length}`, 'Group  Port-channel  Protocol    Ports', '------+-------------+-----------+-----------------------------------------------'];
@@ -593,14 +829,70 @@
       [['config'], 'no ip domain lookup', () => {}],
       [['config', 'if', 'router', 'vlan', 'line', 'dhcp'], 'interface <if>', a => {
         if (switchOnly && /^po\d+$/.test(a[0]) && !c.ports[a[0]]) c.ports[a[0]] = {mode: 'dynamic', vlan: 1, channel: null, po: true};
+        if (routerOnly && a[0].includes('.') && !c.interfaces[a[0]]) { const parent = a[0].split('.')[0]; if (!c.interfaces[parent] || c.interfaces[parent].parent) return err(`% Invalid interface: ${ifLong(parent)} does not exist on ${c.hostname}.`); c.interfaces[a[0]] = {ip: '', mask: '', up: true, desc: '', aclIn: null, aclOut: null, nat: '', ip6: [], vlan: null, parent}; }
+        if (switchOnly && a[0].includes('.')) return err('% Switch ports in this lab have no subinterfaces.');
         const exists = routerOnly ? c.interfaces[a[0]] : switchOnly ? c.ports[a[0]] : null;
         if (!exists) return err(`% Invalid interface: ${ifLong(a[0])} does not exist on ${c.hostname}.`);
         sh.mode = 'if'; sh.iface = a[0]; sh.ifaces = [a[0]];
       }],
-      [['if'], 'ip address <ip> <ip>', a => { if (!routerOnly) return err('% This switch port is layer 2 only.'); if (maskLen(a[1]) < 1) return err('% Bad mask ' + a[1]); const net = netOf(a[0], a[1]), bc = (net | (~ipToInt(a[1]) >>> 0)) >>> 0; if (maskLen(a[1]) < 31 && (ipToInt(a[0]) === net || ipToInt(a[0]) === bc)) return err('% Bad address: that is the network or broadcast address.'); const clash = Object.entries(c.interfaces).find(([n, i]) => n !== sh.iface && i.ip && sameNet(i.ip, a[0], i.mask)); if (clash) return err(`% ${intToIp(net)} overlaps with ${ifLong(clash[0])}`); Object.assign(iface(), {ip: a[0], mask: a[1]}); }],
+      [['if'], 'ip address <ip> <ip>', a => { if (!routerOnly) return err('% This switch port is layer 2 only.'); if (iface().parent && iface().vlan == null) return err('% Configuring IP routing on a LAN subinterface is only allowed if that subinterface is already configured as part of an IEEE 802.1Q vLAN. Use "encapsulation dot1q <vlan>" first.'); if (maskLen(a[1]) < 1) return err('% Bad mask ' + a[1]); const net = netOf(a[0], a[1]), bc = (net | (~ipToInt(a[1]) >>> 0)) >>> 0; if (maskLen(a[1]) < 31 && (ipToInt(a[0]) === net || ipToInt(a[0]) === bc)) return err('% Bad address: that is the network or broadcast address.'); const clash = Object.entries(c.interfaces).find(([n, i]) => n !== sh.iface && i.ip && sameNet(i.ip, a[0], i.mask)); if (clash) return err(`% ${intToIp(net)} overlaps with ${ifLong(clash[0])}`); Object.assign(iface(), {ip: a[0], mask: a[1]}); }],
       [['if'], 'no ip address', () => { if (routerOnly) Object.assign(iface(), {ip: '', mask: ''}); }],
-      [['if'], 'no shutdown', () => { if (routerOnly) { iface().up = true; say(`%LINK-5-CHANGED: Interface ${ifLong(sh.iface)}, changed state to up`, 'sys'); } }],
-      [['if'], 'shutdown', () => { if (routerOnly) { iface().up = false; say(`%LINK-5-CHANGED: Interface ${ifLong(sh.iface)}, changed state to administratively down`, 'sys'); } }],
+      [['if'], 'no shutdown', () => { if (routerOnly) { iface().up = true; say(`%LINK-5-CHANGED: Interface ${ifLong(sh.iface)}, changed state to up`, 'sys'); } else if (switchOnly && iface()) { const p = iface(), was = p.errdis; p.shut = false; p.errdis = false; say(`%LINK-3-UPDOWN: Interface ${ifLong(sh.iface)}, changed state to ${linkUp(sh.iface) ? 'up' : 'down'}${was ? ' (recovered from err-disabled)' : ''}`, 'sys'); } }],
+      [['if'], 'shutdown', () => { if (routerOnly) { iface().up = false; say(`%LINK-5-CHANGED: Interface ${ifLong(sh.iface)}, changed state to administratively down`, 'sys'); } else if (switchOnly && iface()) { iface().shut = true; say(`%LINK-5-CHANGED: Interface ${ifLong(sh.iface)}, changed state to administratively down`, 'sys'); } }],
+      [['if'], 'encapsulation dot1q <num>', a => { if (!routerOnly) return err('% Invalid input detected.'); if (!iface().parent) return err('% Configure encapsulation on a subinterface, for example: interface g0/0.10'); if (a[0] < 1 || a[0] > 4094) return err('% Bad VLAN'); const clash = Object.entries(c.interfaces).find(([n, i]) => n !== sh.iface && i.parent === iface().parent && i.vlan === a[0]); if (clash) return err(`% VLAN ${a[0]} is already used on ${ifLong(clash[0])}`); iface().vlan = a[0]; }],
+      [['if'], 'encapsulation dot1q <num> native', a => { if (!routerOnly || !iface().parent) return err('% Invalid input detected.'); iface().vlan = a[0]; }],
+      // IPv6
+      [['config'], 'ipv6 unicast-routing', () => { if (!routerOnly) return err('% Invalid input detected.'); c.v6routing = true; }],
+      [['config'], 'no ipv6 unicast-routing', () => { if (routerOnly) c.v6routing = false; }],
+      [['if'], 'ipv6 address <ip6p>', a => { if (!routerOnly) return err('% Invalid input detected.'); const x = pfx6(a[0]); if (x.len > 127 || x.len < 8) return err('% Use a prefix length such as /64.'); if ((x.a & ~mask6(x.len)) === 0n) return err('% That is the network (subnet-router anycast) address; use a host address such as ::1.'); const clash = Object.entries(c.interfaces).find(([n, i]) => n !== sh.iface && (i.ip6 || []).some(y => y.len === x.len && net6(parse6(y.addr), x.len) === net6(x.a, x.len))); if (clash) return err(`% ${fmt6(net6(x.a, x.len))}/${x.len} overlaps with ${ifLong(clash[0])}`); iface().ip6 = (iface().ip6 || []).filter(y => y.addr !== x.addr); iface().ip6.push({addr: x.addr, len: x.len}); }],
+      [['if'], 'no ipv6 address', () => { if (routerOnly) iface().ip6 = []; }],
+      [['if'], 'ipv6 enable', () => {}],
+      [['config'], 'ipv6 route <ip6p> <ip6>', a => { if (!routerOnly) return err('% Invalid input detected.'); const x = pfx6(a[0]); if ((x.a & ~mask6(x.len)) !== 0n) return err('% Inconsistent address and prefix length: use the network address, for example 2001:db8:2::/64.'); const nh = norm6(a[1]); if (!c.routes6.some(r => r.net === x.addr && r.len === x.len && r.nh === nh)) c.routes6.push({net: x.addr, len: x.len, nh}); }],
+      [['config'], 'no ipv6 route <ip6p> <ip6>', a => { const x = pfx6(a[0]), nh = norm6(a[1]); c.routes6 = c.routes6.filter(r => !(r.net === x.addr && r.len === x.len && r.nh === nh)); }],
+      [['user', 'priv'], 'ping <ip6>', a => doPing(norm6(a[0]))],
+      [['user', 'priv'], 'ping ipv6 <ip6>', a => doPing(norm6(a[0]))],
+      [['user', 'priv'], 'show ipv6 interface brief', () => {
+        if (!routerOnly) return err('% Invalid input detected.');
+        const idx = lab.devices.indexOf(d) + 1, lines = [];
+        for (const [n, i] of Object.entries(c.interfaces)) { const ok = i.up && (!i.parent || (c.interfaces[i.parent].up && i.vlan != null)); lines.push(`${ifLong(n).padEnd(26)}[${i.up ? (ok && linkUp(i.parent || n) ? 'up/up' : 'up/down') : 'administratively down/down'}]`); if ((i.ip6 || []).length) { lines.push(`    FE80::${idx}`); for (const x of i.ip6) lines.push(`    ${x.addr.toUpperCase()}`); } else lines.push('    unassigned'); }
+        say(lines.join('\n'));
+      }],
+      [['user', 'priv'], 'show ipv6 route', () => {
+        if (!routerOnly) return err('% Invalid input detected.');
+        const lines = ['IPv6 Routing Table - default', 'Codes: C - Connected, L - Local, S - Static', ''];
+        for (const [n, i] of Object.entries(c.interfaces)) { const ok = i.up && (!i.parent || (c.interfaces[i.parent].up && i.vlan != null)); if (!ok) continue; for (const x of i.ip6 || []) { lines.push(`C   ${fmt6(net6(parse6(x.addr), x.len)).toUpperCase()}/${x.len} [0/0]`, `     via ${ifLong(n)}, directly connected`, `L   ${x.addr.toUpperCase()}/128 [0/0]`, `     via ${ifLong(n)}, receive`); } }
+        for (const r of c.routes6) lines.push(`S   ${r.net.toUpperCase()}/${r.len} [1/0]`, `     via ${r.nh.toUpperCase()}`);
+        if (!c.v6routing) lines.push('', '% Note: ipv6 unicast-routing is off, so this router will not forward IPv6 packets.');
+        say(lines.join('\n'));
+      }],
+      // Spanning tree
+      [['config'], 'spanning-tree mode <word>', a => { if (!switchOnly) return err('% Invalid input detected.'); const m = a[0].toLowerCase(); if (!['pvst', 'rapid-pvst'].includes(m)) return err('% Invalid input detected. Modes in this lab: pvst, rapid-pvst'); c.stp.mode = m; }],
+      [['config'], 'spanning-tree vlan <num> root primary', a => { if (!switchOnly) return err('% Invalid input detected.'); const t = sim.stp(a[0]); const rootPrio = t ? t.bid(t.root).prio - a[0] : 32768; c.stp.prio[a[0]] = t && t.root === devId ? Math.min(rootPrio, 24576) : rootPrio > 24576 ? 24576 : Math.max(0, rootPrio - 4096); say(`% VLAN ${a[0]} bridge priority set to ${c.stp.prio[a[0]]}`, 'sys'); }],
+      [['config'], 'spanning-tree vlan <num> root secondary', a => { if (!switchOnly) return err('% Invalid input detected.'); c.stp.prio[a[0]] = 28672; say(`% VLAN ${a[0]} bridge priority set to 28672`, 'sys'); }],
+      [['config'], 'spanning-tree vlan <num> priority <num>', a => { if (!switchOnly) return err('% Invalid input detected.'); if (a[1] % 4096 || a[1] > 61440) return err('% Bridge Priority must be in increments of 4096.\n% Allowed values are: 0 4096 8192 12288 16384 20480 24576 28672 32768 36864 40960 45056 49152 53248 57344 61440'); c.stp.prio[a[0]] = a[1]; }],
+      [['config'], 'no spanning-tree vlan <num> priority', a => { if (switchOnly) delete c.stp.prio[a[0]]; }],
+      [['if'], 'spanning-tree portfast', () => { if (switchOnly) iface().portfast = true; }],
+      [['if'], 'spanning-tree bpduguard enable', () => { if (switchOnly) iface().bpduguard = true; }],
+      [['user', 'priv'], 'show spanning-tree', () => showStp(1)],
+      [['user', 'priv'], 'show spanning-tree vlan <num>', a => showStp(a[0])],
+      // Port security
+      [['if'], 'switchport port-security', () => psSet(ps => { ps.on = true; }, true)],
+      [['if'], 'no switchport port-security', () => { if (switchOnly && iface().ps) iface().ps.on = false; }],
+      [['if'], 'switchport port-security maximum <num>', a => psSet(ps => { if (a[0] < 1 || a[0] > 8192) return err('% Invalid maximum'); ps.max = a[0]; })],
+      [['if'], 'switchport port-security mac-address sticky', () => psSet(ps => { ps.stickyOn = true; ps.sticky.push(...ps.dyn); ps.dyn = []; })],
+      [['if'], 'switchport port-security violation <word>', a => psSet(ps => { const m = a[0].toLowerCase(); if (!['shutdown', 'restrict', 'protect'].includes(m)) return err('% Invalid input detected. Use shutdown, restrict or protect.'); ps.mode = m; })],
+      [['user', 'priv'], 'show port-security interface <if>', a => showPs(a[0])],
+      [['priv'], 'clear port-security sticky', () => { if (!switchOnly) return err('% Invalid input detected.'); for (const p of Object.values(c.ports)) if (p.ps) { p.ps.sticky = []; p.ps.dyn = []; } say('% Learned secure addresses cleared.', 'sys'); }],
+      [['priv'], 'clear port-security all', () => { if (!switchOnly) return err('% Invalid input detected.'); for (const p of Object.values(c.ports)) if (p.ps) { p.ps.sticky = []; p.ps.dyn = []; } say('% Learned secure addresses cleared.', 'sys'); }],
+      [['user', 'priv'], 'show port-security', () => {
+        if (!switchOnly) return err('% Invalid input detected.');
+        const rows = Object.entries(c.ports).filter(([, p]) => p.ps && p.ps.on);
+        say(['Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action', '               (Count)       (Count)          (Count)', '---------------------------------------------------------------------------', ...rows.map(([n, p]) => `${ifLong(n).replace('FastEthernet', 'Fa').padEnd(13)}${String(p.ps.max).padEnd(15)}${String(p.ps.sticky.length + p.ps.dyn.length).padEnd(13)}${String(p.ps.violations || 0).padEnd(19)}${p.ps.mode[0].toUpperCase() + p.ps.mode.slice(1)}`)].join('\n'));
+      }],
+      [['user', 'priv'], 'show interfaces status', () => {
+        if (!switchOnly) return err('% Invalid input detected.');
+        say(['Port      Name               Status       Vlan       Duplex  Speed Type', ...Object.entries(c.ports).filter(([n]) => !/^po/.test(n)).map(([n, p]) => `${ifLong(n).replace('FastEthernet', 'Fa').replace('GigabitEthernet', 'Gi').padEnd(10)}${''.padEnd(19)}${(p.errdis ? 'err-disabled' : p.shut ? 'disabled' : linkUp(n) ? 'connected' : 'notconnect').padEnd(13)}${String(p.mode === 'trunk' ? 'trunk' : p.vlan).padEnd(11)}a-full  a-100 10/100BaseTX`)].join('\n'));
+      }],
       [['if'], 'description <rest>', a => { if (routerOnly) iface().desc = a[0]; }],
       [['if'], 'switchport mode access', () => { if (!switchOnly) return err('% Invalid input detected.'); iface().mode = 'access'; }],
       [['if'], 'switchport mode trunk', () => { if (!switchOnly) return err('% Invalid input detected.'); iface().mode = 'trunk'; }],
@@ -691,7 +983,7 @@
         const w1 = (words[1] || '').toLowerCase();
         if (w0 === 'ipconfig' && w1 === '/renew') return doRenew();
         if (w0 === 'ipconfig' && w1 === '/release') { for (const r of Object.values(sim.cfg)) if (r.dhcp && r.dhcp.bindings) for (const ip of Object.keys(r.dhcp.bindings)) if (r.dhcp.bindings[ip] === devId) delete r.dhcp.bindings[ip]; Object.assign(c, {ip: '', mask: '', gw: '', dns: ''}); return say('Ethernet adapter:\n   IPv4 Address. . . : (released)'); }
-        if (w0 === 'ipconfig') return say(`Ethernet adapter:\n   IPv4 Address. . . : ${c.ip || (c.dhcp ? '(none — run ipconfig /renew)' : '(none)')}\n   Subnet Mask . . . : ${c.mask || '(none)'}\n   Default Gateway . : ${c.gw || '(none)'}` + (c.dns ? `\n   DNS Server. . . . : ${c.dns}` : ''));
+        if (w0 === 'ipconfig') return say(`Ethernet adapter:\n` + (c.ip6 ? `   IPv6 Address. . . : ${c.ip6}/${c.len6}\n   IPv6 Gateway. . . : ${c.gw6 || '(none)'}\n` : '') + `   IPv4 Address. . . : ${c.ip || (c.dhcp ? '(none — run ipconfig /renew)' : '(none)')}\n   Subnet Mask . . . : ${c.mask || '(none)'}\n   Default Gateway . : ${c.gw || '(none)'}` + (c.dns ? `\n   DNS Server. . . . : ${c.dns}` : ''));
         if (w0 === 'ping' && words[1]) { const r = sim.ping(devId, words[1]); say(`Pinging ${words[1]} with 32 bytes of data:\n` + (r.ok ? `Reply from ${words[1]}: bytes=32 time<1ms TTL=${255 - r.path.length}\n`.repeat(4) : 'Request timed out.\n'.repeat(4)) + `Packets: Sent = 4, Received = ${r.ok ? 4 : 0}, Lost = ${r.ok ? 0 : 4}`, r.ok ? 'ok' : 'err'); if (!r.ok) say('! ' + r.reason, 'sys'); return; }
         return err('PC commands: ipconfig, ipconfig /renew, ipconfig /release, ping <address>');
       }
@@ -745,7 +1037,7 @@
     let cfg = freshConfig(lab), restored = false;
     if (stored && typeof stored === 'object') { try { cfg = merge(cfg, stored); restored = true; } catch (e) { cfg = freshConfig(lab); } }
     const sim = makeSim(lab, cfg);
-    session = {lab, sim, shells: {}, outputs: {}, selected: lab.devices.find(d => d.type !== 'pc').id, pingFrom: lab.devices.find(d => d.type === 'pc').id, pingTo: '', pingResult: null, histIndex: -1, hint: false, fix: false, celebrated: Boolean(labStats()[id]?.done) && objectiveDone(lab, sim), restored};
+    session = {lab, sim, shells: {}, outputs: {}, selected: lab.devices.find(d => d.type === 'router' || d.type === 'switch').id, pingFrom: (lab.devices.find(d => d.type === 'pc') || lab.devices.find(d => d.type === 'router') || {}).id || '', pingTo: '', pingResult: null, histIndex: -1, hint: false, fix: false, celebrated: Boolean(labStats()[id]?.done) && objectiveDone(lab, sim), restored};
     const pcs = lab.devices.filter(d => d.type === 'pc');
     session.pingTo = lab.pingTo || lab.objectives.map(o => (/→\s*(\d+\.\d+\.\d+\.\d+)/.exec(o.hint) || [])[1]).find(Boolean) || (pcs[1] ? pcs[1].ip : '');
     view = 'lab'; labId = id;
@@ -763,12 +1055,14 @@
   const icon = d => d.type === 'router'
     ? `<circle r="24" class="dev-router"/><path d="M-12 -4h9l-3 -4M-12 -4l3 4M12 4h-9l3 4M12 4l-3 -4" class="dev-glyph"/>`
     : d.type === 'switch' ? `<rect x="-30" y="-16" width="60" height="32" rx="7" class="dev-switch"/><path d="M-16 -5h22l-4 -4M16 5h-22l4 4" class="dev-glyph"/>`
+      : d.type === 'hub' ? `<rect x="-20" y="-10" width="40" height="20" rx="5" class="dev-hub"/><path d="M-11 0h22M-11 -3v6M0 -3v6M11 -3v6" class="dev-glyph"/>`
       : `<rect x="-20" y="-17" width="40" height="27" rx="4" class="dev-pc"/><path d="M-9 15h18M0 10v5" class="dev-glyph dark"/>`;
   function topology() {
     const {lab, sim} = session, pos = id => lab.devices.find(d => d.id === id);
     const pairCount = {}, pairIndex = {};
+    const tree = lab.stp ? sim.stp(1) : null;
     const vertical = l => { const A = pos(l[0]), B = pos(l[2]); return Math.abs(B.x - A.x) < Math.abs(B.y - A.y) * 0.5; };
-    const labelMode = d => { if (d.type === 'pc') return 'below'; const mine = lab.links.filter(l => l[0] === d.id || l[2] === d.id); if (!mine.some(vertical)) return 'below'; return mine.every(vertical) ? 'side' : 'above'; };
+    const labelMode = d => { if (d.type === 'pc') return 'below'; if (d.type === 'hub') return 'side'; const mine = lab.links.filter(l => l[0] === d.id || l[2] === d.id); if (!mine.some(vertical)) return 'below'; return mine.every(vertical) ? 'side' : 'above'; };
     for (const [a, , b] of lab.links) { const k = [a, b].sort().join('|'); pairCount[k] = (pairCount[k] || 0) + 1; }
     const lines = lab.links.map(l => {
       const [a, ap, b, bp] = l, A = pos(a), B = pos(b), ok = sim.linkUp(l);
@@ -780,9 +1074,11 @@
       const chan = (d, p) => d.type === 'switch' && sim.cfg[d.id].ports[p].channel;
       const [l1x, l1y] = at(0.22), [l2x, l2y] = at(0.78), [p1x, p1y] = at(0.3), [p2x, p2y] = at(0.7), [mx, my] = at(A.type === 'pc' ? 0.4 : B.type === 'pc' ? 0.6 : 0.5);
       const vert = vertical(l), lab_ = (x, y, cls, text) => vert ? `<text x="${x + 9}" y="${y + 4}" class="${cls} side">${text}</text>` : `<text x="${x}" y="${y - 8}" class="${cls}">${text}</text>`;
-      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="link ${ok ? 'up' : 'down'} ${chan(A, ap) && ok ? 'bundle' : ''}"/><circle cx="${l1x}" cy="${l1y}" r="4" class="led ${ok ? 'up' : 'down'}"/><circle cx="${l2x}" cy="${l2y}" r="4" class="led ${ok ? 'up' : 'down'}"/>${lab_(p1x, p1y, 'port', h(ap === 'eth0' ? '' : ap.toUpperCase()))}${lab_(p2x, p2y, 'port', h(bp === 'eth0' ? '' : bp.toUpperCase()))}${v != null && (n === 1 || idx === n - 1) ? (vert ? `<text x="${mx + 9}" y="${my + 4}" class="vlan-tag side">${v}</text>` : `<text x="${mx}" y="${my + 16 + (n > 1 ? 6 : 0)}" class="vlan-tag">${v}${chan(A, ap) && ok ? ' · Po' + chan(A, ap).group : ''}</text>`) : ''}`;
+      const blk = (d, p) => Boolean(tree && d.type === 'switch' && tree.ports[d.id] && tree.ports[d.id][p] && tree.ports[d.id][p].state === 'BLK');
+      const led = (d, p) => (!ok ? 'down' : blk(d, p) ? 'blk' : 'up');
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="link ${ok ? 'up' : 'down'} ${chan(A, ap) && ok ? 'bundle' : ''} ${ok && (blk(A, ap) || blk(B, bp)) ? 'stp-blk' : ''}"/><circle cx="${l1x}" cy="${l1y}" r="${blk(A, ap) ? 6 : 4}" class="led ${led(A, ap)}"/><circle cx="${l2x}" cy="${l2y}" r="${blk(B, bp) ? 6 : 4}" class="led ${led(B, bp)}"/>${lab_(p1x, p1y, 'port', h(ap === 'eth0' ? '' : ap.toUpperCase()))}${lab_(p2x, p2y, 'port', h(bp === 'eth0' ? '' : bp.toUpperCase()))}${v != null && (n === 1 || idx === n - 1) ? (vert ? `<text x="${mx + 9}" y="${my + 4}" class="vlan-tag side">${v}</text>` : `<text x="${mx}" y="${my + 16 + (n > 1 ? 6 : 0)}" class="vlan-tag">${v}${chan(A, ap) && ok ? ' · Po' + chan(A, ap).group : ''}</text>`) : ''}`;
     }).join('');
-    const nodes = lab.devices.map(d => { const c = sim.cfg[d.id]; const ips = d.type === 'pc' ? [c.ip || (c.dhcp ? 'DHCP…' : '')] : d.type === 'router' ? Object.entries(c.interfaces).filter(([, i]) => i.ip).map(([n, i]) => `${n.toUpperCase()} ${i.ip}/${maskLen(i.mask)}`) : []; const mode = labelMode(d), side = mode === 'side', sx = d.type === 'switch' ? 38 : 32, top = d.type === 'switch' ? -24 : -32; return `<g class="dev ${session.selected === d.id ? 'selected' : ''}" transform="translate(${d.x} ${d.y})" data-lab="select" data-value="${d.id}" role="button" tabindex="0" aria-label="${h(c.hostname || d.id)}">${icon(d)}${mode === 'above' ? `${ips.map((x, i) => `<text y="${top - 14 * (ips.length - i)}" class="dev-ip">${h(x)}</text>`).join('')}<text y="${top}" class="dev-name">${h(c.hostname)}</text>` : side ? `<text x="${sx}" y="${ips.length ? -2 : 5}" class="dev-name side">${h(c.hostname)}</text>${ips.map((x, i) => `<text x="${sx}" y="${12 + 13 * i}" class="dev-ip side">${h(x)}</text>`).join('')}` : `<text y="${d.type === 'switch' ? 32 : 40}" class="dev-name">${h(d.type === 'pc' ? d.id : c.hostname)}</text>${ips.map((x, i) => `<text y="${(d.type === 'switch' ? 32 : 40) + 14 * (i + 1)}" class="dev-ip">${h(x)}</text>`).join('')}`}</g>`; }).join('');
+    const nodes = lab.devices.map(d => { const c = sim.cfg[d.id]; const ips = d.type === 'pc' ? (lab.v6 ? [c.ip6 ? `${c.ip6}/${c.len6}` : ''] : [c.ip || (c.dhcp ? 'DHCP…' : '')]) : d.type === 'router' ? Object.entries(c.interfaces).flatMap(([n, i]) => [...(i.ip ? [`${n.toUpperCase()} ${i.ip}/${maskLen(i.mask)}`] : []), ...(lab.v6 ? (i.ip6 || []).map(x => `${n.toUpperCase()} ${x.addr}/${x.len}`) : [])]) : tree && tree.root === d.id ? ['ROOT'] : []; const mode = labelMode(d), side = mode === 'side', sx = d.type === 'switch' ? 38 : 32, top = d.type === 'switch' ? -24 : -32; return `<g class="dev ${session.selected === d.id ? 'selected' : ''}" transform="translate(${d.x} ${d.y})" data-lab="select" data-value="${d.id}" role="button" tabindex="0" aria-label="${h(c.hostname || d.id)}">${icon(d)}${mode === 'above' ? `${ips.map((x, i) => `<text y="${top - 14 * (ips.length - i)}" class="dev-ip">${h(x)}</text>`).join('')}<text y="${top}" class="dev-name">${h(c.hostname)}</text>` : side ? `<text x="${sx}" y="${ips.length ? -2 : 5}" class="dev-name side">${h(c.hostname)}</text>${ips.map((x, i) => `<text x="${sx}" y="${12 + 13 * i}" class="dev-ip side">${h(x)}</text>`).join('')}` : `<text y="${d.type === 'switch' ? 32 : 40}" class="dev-name">${h(d.type === 'pc' ? d.id : c.hostname)}</text>${ips.map((x, i) => `<text y="${(d.type === 'switch' ? 32 : 40) + 14 * (i + 1)}" class="dev-ip">${h(x)}</text>`).join('')}`}</g>`; }).join('');
     return `<div class="topo-wrap"><svg class="topo" viewBox="0 0 620 ${lab.height || 290}" role="img" aria-label="Topology">${lines}${nodes}<circle r="7" class="packet" id="lab-packet" opacity="0"/></svg></div>`;
   }
 
@@ -797,7 +1093,7 @@
     const {lab} = session, done = objectiveState(), all = done.every(Boolean);
     const shell = shellFor(session.selected), out = session.outputs[session.selected];
     const next = lab.objectives.find((o, i) => !done[i]);
-    const targets = [...new Set(lab.devices.flatMap(d => d.type === 'pc' ? [session.sim.cfg[d.id].ip] : d.type === 'router' ? Object.values(session.sim.cfg[d.id].interfaces).map(i => i.ip).filter(Boolean) : []))];
+    const targets = [...new Set(lab.devices.flatMap(d => d.type === 'pc' ? [session.sim.cfg[d.id].ip, session.sim.cfg[d.id].ip6].filter(Boolean) : d.type === 'router' ? Object.values(session.sim.cfg[d.id].interfaces).flatMap(i => [i.ip, ...(i.ip6 || []).map(x => x.addr)]).filter(Boolean) : []))];
     const pr = session.pingResult;
     return `<section class="card lab-card"><div class="row between wrap"><button class="back-link" data-lab="list">${t('backLabs')}</button><span class="pill">${done.filter(Boolean).length}/${done.length}</span></div>
       <h2>${h(L(...lab.title))}</h2>${lab.kind === 'fix' ? `<span class="pill sun lab-fix-tag">🔧 ${t('fixTag')}</span>` : ''}<p class="muted">${h(L(...lab.brief))}</p>
@@ -806,9 +1102,9 @@
         <div class="lab-objectives"><h3>${t('objectives')}</h3><ol>${lab.objectives.map((o, i) => `<li class="${done[i] ? 'met' : ''}"><span class="obj-check" aria-hidden="true">${done[i] ? '✓' : ''}</span><span>${h(L(o.en, o.bn))}</span></li>`).join('')}</ol>
         <div class="row wrap lab-buttons"><button class="plain small-btn" data-lab="hint">💡 ${t('hint')}</button><button class="plain small-btn" data-lab="reset">↺ ${t('reset')}</button></div>
         ${session.hint ? `<div class="tool-feedback info">${!next ? `<strong>${t('nextHint')}:</strong> ${t('allDoneHint')}` : next.diag ? `<strong>${t('diagnose')}:</strong><p>${h(L(...next.diag))}</p>${session.fix ? `<strong>${t('fixLabel')}:</strong><pre class="lab-hint">${h(next.hint)}</pre>` : ''}<button class="linkish" data-lab="fix">${session.fix ? t('hideFix') : t('showFix')}</button>` : `<strong>${t('nextHint')}:</strong><pre class="lab-hint">${h(next.hint)}</pre>`}</div>` : ''}</div>
-        <div class="lab-ping"><h3>${t('pingTest')}</h3><div class="row wrap"><label>${t('from')} <select id="lab-ping-from">${lab.devices.filter(d => d.type !== 'switch').map(d => `<option value="${d.id}" ${session.pingFrom === d.id ? 'selected' : ''}>${h(session.sim.cfg[d.id].hostname || d.id)}</option>`).join('')}</select></label><label>${t('to')} <input id="lab-ping-to" list="lab-targets" value="${h(session.pingTo)}" inputmode="decimal" autocomplete="off"></label><datalist id="lab-targets">${targets.map(x => `<option value="${x}">`).join('')}</datalist><button class="primary small-btn" data-lab="ping">${t('ping')}</button></div>
-        ${pr ? `<div class="tool-feedback ${pr.ok ? 'good' : 'bad'}" role="status"><strong>${pr.ok ? '✓ ' + t('success') : '✗ ' + t('failure')}</strong> <span class="muted">${t('path')}: ${pr.path.map(id => h(session.sim.cfg[id].hostname || id)).join(' → ')}</span>${pr.ok ? '' : `<p>${h(pr.reason)}</p>`}</div>` : ''}</div></div>
-      <div class="lab-right"><h3>${t('console')} · ${h(session.sim.cfg[session.selected].hostname || session.selected)}</h3><div class="dev-tabs">${lab.devices.map(d => `<button type="button" class="chip ${session.selected === d.id ? 'on' : ''}" data-lab="select" data-value="${d.id}">${h(session.sim.cfg[d.id].hostname || d.id)}</button>`).join('')}</div>
+        ${lab.noPing ? '' : `<div class="lab-ping"><h3>${t('pingTest')}</h3><div class="row wrap"><label>${t('from')} <select id="lab-ping-from">${lab.devices.filter(d => d.type === 'pc' || d.type === 'router').map(d => `<option value="${d.id}" ${session.pingFrom === d.id ? 'selected' : ''}>${h(session.sim.cfg[d.id].hostname || d.id)}</option>`).join('')}</select></label><label>${t('to')} <input id="lab-ping-to" list="lab-targets" value="${h(session.pingTo)}" inputmode="${lab.v6 ? 'text' : 'decimal'}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><datalist id="lab-targets">${targets.map(x => `<option value="${x}">`).join('')}</datalist><button class="primary small-btn" data-lab="ping">${t('ping')}</button></div>
+        ${pr ? `<div class="tool-feedback ${pr.ok ? 'good' : 'bad'}" role="status"><strong>${pr.ok ? '✓ ' + t('success') : '✗ ' + t('failure')}</strong> <span class="muted">${t('path')}: ${pr.path.map(id => h(session.sim.cfg[id].hostname || id)).join(' → ')}</span>${pr.ok ? '' : `<p>${h(pr.reason)}</p>`}</div>` : ''}</div>`}</div>
+      <div class="lab-right"><h3>${t('console')} · ${h(session.sim.cfg[session.selected].hostname || session.selected)}</h3><div class="dev-tabs">${lab.devices.filter(d => d.type !== 'hub').map(d => `<button type="button" class="chip ${session.selected === d.id ? 'on' : ''}" data-lab="select" data-value="${d.id}">${h(session.sim.cfg[d.id].hostname || d.id)}</button>`).join('')}</div>
         <div class="lab-term"><div class="lab-log" id="lab-log" aria-live="polite">${out.map(l => `<div class="ln ${l.cls}">${h(l.text)}</div>`).join('')}</div>
         <form id="lab-form" class="lab-line" autocomplete="off"><span class="term-prompt">${h(shell.prompt())}</span><input id="lab-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${t('console')}"></form></div>
         <p class="subtle">${t('clickDevice')} ${t('commandsTip')}</p></div></div></section>`;
@@ -833,6 +1129,7 @@
   }
 
   function afterChange() {
+    while (session.sim.events.length) { const e = session.sim.events.shift(); shellFor(e.dev); session.outputs[e.dev].push({text: e.text, cls: 'err'}); storeCfg(); }
     const done = objectiveState();
     if (done.every(Boolean) && !session.celebrated) {
       session.celebrated = true;
@@ -849,7 +1146,7 @@
     if (a === 'open-list' || a === 'list') { view = 'list'; session = null; rerender(); window.scrollTo?.(0, 0); }
     else if (a === 'close') { view = null; session = null; rerender(); window.scrollTo?.(0, 0); }
     else if (a === 'open') { openLab(v); rerender('lab-input'); window.scrollTo?.(0, 0); }
-    else if (a === 'select') { session.selected = v; session.histIndex = -1; if (session.lab.devices.find(d => d.id === v).type !== 'switch') session.pingFrom = v; rerender('lab-input'); }
+    else if (a === 'select') { const dv = session.lab.devices.find(d => d.id === v); if (!dv || dv.type === 'hub') return; session.selected = v; session.histIndex = -1; if (dv.type !== 'switch') session.pingFrom = v; rerender('lab-input'); }
     else if (a === 'hint') { session.hint = !session.hint; session.fix = false; rerender(); }
     else if (a === 'fix') { session.fix = !session.fix; rerender(); }
     else if (a === 'reset') {
