@@ -86,5 +86,106 @@ const last = lines => lines[lines.length - 1].text;
   b.run('R1', 'do wr');
   assert.equal(b.sim.cfg.R1.saved, true);
 }
+
+// Lab 6: DHCP server, exclusions, leases.
+{
+  const b = boot('dhcp');
+  assert.equal(b.sim.ping('PC1', '192.168.10.1').ok, false);
+  assert.match(b.sim.ping('PC1', '192.168.10.1').reason, /ipconfig \/renew/);
+  assert.match(b.run('PC1', 'ipconfig /renew').slice(-1)[0].text, /no pool/);
+  b.run('R1', 'en\nconf t\nip dhcp excluded-address 192.168.10.1 192.168.10.10\nip dhcp pool LAN\nnetwork 192.168.10.0 255.255.255.0\ndefault-router 192.168.10.1\ndns-server 8.8.8.8\nend');
+  assert.deepEqual(b.objectives(), [true, true, true, false, false, false]);
+  assert.match(b.run('PC1', 'ipconfig /renew').slice(-1)[0].text, /192\.168\.10\.11[\s\S]*192\.168\.10\.1[\s\S]*8\.8\.8\.8/);
+  assert.match(b.run('PC2', 'ipconfig /renew').slice(-1)[0].text, /192\.168\.10\.12/);
+  assert.deepEqual(b.objectives(), [true, true, true, true, true, true]);
+  assert.match(b.run('R1', 'show ip dhcp binding').slice(-1)[0].text, /192\.168\.10\.11[\s\S]*192\.168\.10\.12/);
+  b.run('PC1', 'ipconfig /renew');
+  assert.equal(b.sim.cfg.PC1.ip, '192.168.10.11', 'renew keeps the same lease');
+  assert.ok(b.out.R1.every(l => l.cls !== 'err'), 'no errors in the DHCP config');
+}
+// Lab 7: standard ACL placement and implicit deny.
+{
+  const b = boot('acl');
+  assert.ok(b.sim.ping('PC2', '192.168.2.100').ok, 'open network before the ACL');
+  b.run('R1', 'en\nconf t\naccess-list 10 deny host 192.168.1.20\nint g0/1\nip access-group 10 out');
+  assert.equal(b.sim.ping('PC1', '192.168.2.100').ok, false, 'implicit deny blocks everyone without permit any');
+  assert.match(b.sim.ping('PC1', '192.168.2.100').reason, /access list 10/);
+  b.run('R1', 'exit\naccess-list 10 permit any');
+  assert.deepEqual(b.objectives(), [true, true, true, true, true]);
+  assert.match(b.run('R1', 'do show access-lists').slice(-1)[0].text, /10 deny\s+192\.168\.1\.20[\s\S]*20 permit any/);
+  assert.match(last(b.run('R1', 'access-list 110 permit any')), /standard access lists/);
+  // Inbound on G0/0 also blocks PC2 from reaching the router itself, which the objective rejects.
+  const c = boot('acl');
+  c.run('R1', 'en\nconf t\naccess-list 10 deny host 192.168.1.20\naccess-list 10 permit any\nint g0/0\nip access-group 10 in');
+  assert.equal(c.objectives()[3], false, 'inbound on G0/0 cuts PC2 off from the gateway too');
+}
+// Lab 8: default route and PAT.
+{
+  const b = boot('nat');
+  b.run('R1', 'en\nconf t\nip route 0.0.0.0 0.0.0.0 203.0.113.2');
+  const r = b.sim.ping('PC1', '198.51.100.10');
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /reply can't get back[\s\S]*ISP has no route to 192\.168\.1\.10[\s\S]*NAT/);
+  b.run('R1', 'int g0/0\nip nat inside\nint g0/1\nip nat outside\nexit\naccess-list 1 permit 192.168.1.0 0.0.0.255\nip nat inside source list 1 interface g0/1 overload\nend');
+  assert.deepEqual(b.objectives(), [true, true, true, true, true]);
+  assert.match(b.run('R1', 'show ip nat translations').slice(-1)[0].text, /203\.0\.113\.1:1\s+192\.168\.1\.10:1\s+198\.51\.100\.10/);
+  assert.match(b.run('R1', 'show ip route').slice(-1)[0].text, /Gateway of last resort is 203\.0\.113\.2[\s\S]*S\*\s+0\.0\.0\.0\/0/);
+  b.run('ISP', 'en\nconf t\nip route 192.168.1.0 255.255.255.0 203.0.113.1');
+  assert.equal(b.objectives()[4], false, 'routing private space on the ISP does not count');
+}
+// Lab 9: EtherChannel, LACP modes, trunking across two switches.
+{
+  const b = boot('etherchannel');
+  assert.equal(b.sim.ping('PC1', '10.1.10.12').ok, false);
+  b.run('SW1', 'en\nconf t\ninterface range g0/1 - 2\nchannel-group 1 mode active');
+  assert.equal(b.sim.ping('PC1', '10.1.10.12').ok, false, 'one-sided channel suspends the links');
+  assert.match(b.run('SW1', 'do show etherchannel summary').slice(-1)[0].text, /Po1\(SD\)[\s\S]*Gi0\/1\(s\)/);
+  b.run('SW2', 'en\nconf t\nint range gi0/1-2\nchannel-group 1 mode passive');
+  assert.deepEqual(b.objectives(), [true, true, true, false, false]);
+  assert.match(b.run('SW1', 'do sh etherchannel summary').slice(-1)[0].text, /Po1\(SU\)\s+LACP\s+Gi0\/1\(P\)\s+Gi0\/2\(P\)/);
+  b.run('SW1', 'interface port-channel 1\nswitchport mode trunk');
+  assert.equal(b.sim.ping('PC1', '10.1.10.12').ok, false, 'trunk on one side only');
+  b.run('SW2', 'int po1\nsw mode trunk');
+  assert.deepEqual(b.objectives(), [true, true, true, true, true]);
+  assert.match(b.run('SW2', 'do show interfaces trunk').slice(-1)[0].text, /Po1\s+on\s+802\.1q/);
+  const c = boot('etherchannel');
+  c.run('SW1', 'en\nconf t\nint range g0/1 - 2\nchannel-group 1 mode passive');
+  c.run('SW2', 'en\nconf t\nint range g0/1 - 2\nchannel-group 1 mode passive');
+  assert.equal(c.sim.bundled('SW1', 'g0/1'), false, 'passive + passive never forms');
+}
+// Lab 10: troubleshooting a LAN with three faults.
+{
+  const b = boot('fix-lan');
+  assert.deepEqual(b.objectives(), [false, false, false]);
+  assert.match(b.run('R1', 'show ip int brief').slice(-1)[0].text, /GigabitEthernet0\/0\s+192\.168\.1\.1\s+YES manual administratively down/);
+  b.run('R1', 'en\nconf t\nint g0/0\nno shut');
+  assert.deepEqual(b.objectives(), [true, false, false]);
+  assert.match(b.sim.ping('PC2', '192.168.1.1').reason, /VLAN/);
+  assert.match(b.run('SW1', 'en\nshow vlan brief').slice(-1)[0].text, /FastEthernet0\/2 is assigned to VLAN 99, which does not exist/);
+  assert.match(b.sim.ping('PC3', '192.168.1.1').reason, /reply can't get back[\s\S]*R1 has no route to 192\.168\.1\.200/);
+  b.run('SW1', 'conf t\nint fa0/2\nswitchport access vlan 1');
+  b.run('R1', 'ip address 192.168.1.1 255.255.255.0');
+  assert.deepEqual(b.objectives(), [true, true, true]);
+}
+// Lab 11: troubleshooting routing.
+{
+  const b = boot('fix-routing');
+  assert.deepEqual(b.objectives(), [false, false, false]);
+  b.run('R2', 'en\nconf t\nint g0/1\nip address 10.0.0.2 255.255.255.252');
+  assert.deepEqual(b.objectives(), [true, false, false]);
+  b.run('R1', 'en\nconf t\nip route 192.168.2.0 255.255.255.0 10.0.0.2');
+  assert.equal(b.objectives()[2], false, 'the broken route is still preferred');
+  assert.match(last(b.run('R1', 'no ip route 192.168.2.0 255.255.255.0 10.0.0.9')), /No matching route/);
+  b.run('R1', 'no ip route 192.168.2.0 255.255.255.0 10.0.0.3');
+  assert.deepEqual(b.objectives(), [true, true, true]);
+}
+// Saved configurations survive a JSON round trip (labs resume from it).
+{
+  const b = boot('nat');
+  b.run('R1', 'en\nconf t\nip route 0.0.0.0 0.0.0.0 g0/1');
+  const copy = JSON.parse(JSON.stringify(b.sim.cfg));
+  const lab = LABS.find(l => l.id === 'nat'), sim = makeSim(lab, copy);
+  assert.equal(sim.lookup('R1', '8.8.8.8').kind, 'S', 'exit-interface default route restored');
+}
 for (const lab of LABS) for (const o of lab.objectives) assert.ok(o.en && o.bn && o.hint, `objective text in ${lab.id}`);
-console.log(`Labs test passed: ${LABS.length} labs, IOS shell modes and errors, VLAN isolation, static and OSPF routing with failure reasons, SSH hardening.`);
+console.log(`Labs test passed: ${LABS.length} labs, IOS shell modes and errors, VLAN isolation, static and OSPF routing, SSH, DHCP, ACLs, PAT, EtherChannel and two troubleshooting labs.`);

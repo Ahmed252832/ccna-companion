@@ -2,6 +2,13 @@
 
 An Android study planner for a CSE student using Jeremy's IT Lab's CCNA v1.1 playlist while tracking the published CCNA v2.0 additions. All project files live under E:\CCNA-Companion.
 
+## New in 3.15
+
+- **Exam readiness dashboard** (Today → Exam readiness): one readiness estimate plus a score for each of the five CCNA v2.0 domains, weighted like the exam. It combines lessons, spaced-review strength, your latest mock and labs. You also get weak spots with one-tap quizzes, a single **Study next** pick (due reviews, mistakes, weakest topic, a matching lab, a mock or your next lesson), an exam-date countdown with the pace you need, and your mock-score trend.
+- **Six new labs (11 in total)**: hand out addresses with **DHCP** (`ipconfig /renew` on the PCs), block a host with a **standard ACL**, share one public address with **PAT** (default route, `ip nat inside/outside`, `show ip nat translations`), and bundle two links with **LACP EtherChannel** and trunk them. Two **troubleshooting labs** start broken, with a "where to look" hint before the fix. The simulator now models trunks across switches, EtherChannel, ACLs, NAT and DHCP, and supports `interface range`. Each lab saves your configuration so you can carry on later.
+- **Smarter review**: flashcards are graded Again / Hard / Good / Easy, and each button shows when the card will come back. A 7-day forecast and a mastered / learning / new bar sit on the review hub. The **Mistake notebook** collects questions you missed; two right answers in a row clear each one. **Save** any question, in a quiz or in mock-exam review, and add your own notes.
+- **Easier to use**: one search box (🔍 or `/`) covers lessons, labs, IOS commands, questions and settings. **Pick up where you left off** brings you back to an unfinished lab or mock. Settings add a **text size** option, **Install the app** on the website, a direct **Android APK** download link and a keyboard-shortcut list.
+
 ## New in 3.14
 
 - **Network labs** (Practice → Network labs): five hands-on labs on a live topology — bring up a router link, separate departments with VLANs, connect two LANs with static routes, let OSPF find the routes, and lock down a router with SSH. Type real IOS commands into each device's console (user, privileged, config, interface, router, VLAN and line modes; abbreviations, the `do` prefix, Tab completion and ↑/↓ history). `show ip interface brief`, `show ip route`, `show running-config`, `show vlan brief` and `show ip ospf neighbor` reflect what you configured. Ping between devices: the packet animates along its path, and a failed ping explains the hop and the reason. Objectives tick off live.

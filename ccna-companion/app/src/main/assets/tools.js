@@ -513,6 +513,7 @@
     render: renderTool,
     homeCards,
     reset: () => { view = null; subnet = null; cli = null; stopClock(); },
+    open: (which, query = '') => { stopClock(); if (which === 'cli-ref') { view = 'cli-ref'; cliSearch = String(query); } else if (which === 'subnet') view = 'subnet-home'; else if (which === 'cli') view = 'cli-home'; },
     _test: {ipToInt, intToIp, maskOf, networkOf, broadcastOf, usable, prefixForHosts, makeSubnetQuestion, checkSubnetAnswer, matchesPattern, checkCli, normalizeInterface, displayCommand, CLI, CLI_TOPICS, validIp, setRandom: fn => { rand = fn; }}
   };
 })();
