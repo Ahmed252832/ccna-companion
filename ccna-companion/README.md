@@ -1,6 +1,12 @@
-# CCNA Companion — version 3.12
+# CCNA Companion — version 3.13
 
 An Android study planner for a CSE student using Jeremy's IT Lab's CCNA v1.1 playlist while tracking the published CCNA v2.0 additions. All project files live under E:\CCNA-Companion.
+
+## New in 3.13
+
+- **Subnetting trainer** (Practice → Practice tools): unlimited random IPv4 questions on network and broadcast addresses, first and last usable hosts, host counts, masks, prefixes, wildcard masks, the smallest subnet for a number of hosts, and whether two hosts share a subnet. Every answer comes with step-by-step working using the block-size method. Practice mode keeps a streak; the 10-question timed sprint saves your best score and time. Choose last-octet (/24–/30) or all prefixes (/8–/30).
+- **IOS command practice**: 63 tasks across device basics, interfaces, VLANs and trunks, STP and EtherChannel, routing and OSPF, DHCP/NAT/NTP/syslog, and ACLs/SSH/port security. Type the command at a realistic prompt such as `SW1(config-if)#`; IOS-style abbreviations (`conf t`, `sh ip int br`, `int g0/1`) are accepted. Each answer explains what the command does. Includes hints, show-answer, topic filters, per-topic accuracy and a searchable command reference.
+- Progress in both tools is saved with your account and syncs between devices.
 
 ## New in 3.12
 

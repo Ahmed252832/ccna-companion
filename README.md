@@ -22,6 +22,7 @@ The study app exists in three copies (Android assets, standalone web, legacy web
 Tests:
 
 - `node ccna-companion/test/smoke.cjs` and `node ccna-companion/test/accounts.cjs`: study flows and the account screens.
+- `node ccna-companion/test/tools.cjs`: the subnetting trainer (3,000 random questions) and IOS command matching.
 - `node ccna-companion-web/test/cloud.cjs`: the web account bridge against an in-memory Supabase (sign-in errors, sign-up, email links, password reset, session expiry, conflict merge).
 - `node ccna-companion-standalone/test/auth-e2e.cjs`: the full web app in a headless browser against a mock Supabase. Needs Playwright (`npm i -D playwright && npx playwright install chromium`).
 - `node ccna-companion-standalone/test/ux-e2e.cjs`: setup wizard, desktop layout, compact lists, search, keyboard shortcuts, dialogs and offline start-up, in a headless browser. To build the Android app, open `ccna-companion/` in Android Studio or run its Gradle wrapper with JDK 17 and Android SDK Platform 34. For web deployment, use `ccna-companion-standalone/` and its Vercel configuration. See each folder's README for details.
