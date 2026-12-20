@@ -170,11 +170,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setTheme(String theme) {
             runOnUiThread(() -> {
                 boolean dark = "dark".equals(theme);
-                webView.setBackgroundColor(dark ? 0xff0d1724 : 0xfff5f7fb);
-                getWindow().setStatusBarColor(dark ? 0xff0d1724 : 0xff103b68);
-                getWindow().setNavigationBarColor(dark ? 0xff0d1724 : 0xffffffff);
+                int bg = dark ? 0xff161923 : 0xfff1ece3; // ink or bone, matching the editorial theme
+                webView.setBackgroundColor(bg);
+                getWindow().setStatusBarColor(bg);
+                getWindow().setNavigationBarColor(bg);
+                int lightBars = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
                 int flags = webView.getSystemUiVisibility();
-                flags = dark ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                flags = dark ? flags & ~lightBars : flags | lightBars;
                 webView.setSystemUiVisibility(flags);
             });
         }

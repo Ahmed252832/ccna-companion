@@ -2,6 +2,12 @@
 
 An Android study planner for a CSE student using Jeremy's IT Lab's CCNA v1.1 playlist while tracking the published CCNA v2.0 additions. All project files live under E:\CCNA-Companion.
 
+## New in 3.17
+
+- **New look across the whole app**: an editorial theme with ink-navy and bone-paper colour schemes, a copper accent, large serif headlines, small spaced-out capital labels, thin rules and flat square cards. New users start in the dark ink theme; Settings → Appearance still switches to light. The Android status and navigation bars match.
+- **Website landing page**: first-time visitors see a landing page before sign-in. It has a bookshelf of seven coloured "volumes" (the five exam domains, Labs and Review). Tap a volume to see its exam weight, lesson count and practice questions. The page also shows live counts of lessons, questions, labs and mock-exam questions, a numbered feature list, and buttons for sign-up, sign-in and the Android APK. Returning visitors go straight to sign-in, and "About CCNA Companion" on the sign-in screen brings the landing page back.
+- Exam domains on the readiness screen wear their volume colours.
+
 ## New in 3.16
 
 - **Four new labs (15 in total)**:

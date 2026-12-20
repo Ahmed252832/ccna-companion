@@ -11,13 +11,14 @@ let URL0='';
 (async()=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));URL0=`http://127.0.0.1:${server.address().port}/`;
 const b=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
-async function device(name){const ctx=await b.newContext({viewport:{width:412,height:860}});await ctx.route('https://nobfupbkdhdpuwpgwvpz.supabase.co/**',mock.route);await ctx.route(/youtube|netlify|cisco/,r=>r.abort());const page=await ctx.newPage();page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));page.on('dialog',d=>d.accept());page.shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}.png`});};return page;}
+async function device(name){const ctx=await b.newContext({viewport:{width:412,height:860}});if(name!=='a')await ctx.addInitScript(()=>localStorage.setItem('ccna-landing-seen','1'));await ctx.route('https://nobfupbkdhdpuwpgwvpz.supabase.co/**',mock.route);await ctx.route(/youtube|netlify|cisco/,r=>r.abort());const page=await ctx.newPage();page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));page.on('dialog',d=>d.accept());page.shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}.png`});};return page;}
 const text=async(p,s)=>(await p.textContent(s))||'';
 const finishSetup=async p=>{await p.click('[data-action=wizard-next]');await p.click('[data-action=wizard-next]');await p.click('.wizard-submit');await p.waitForTimeout(700);if(await p.isVisible('[data-tour=skip]'))await p.click('[data-tour=skip]');};
 const wait=p=>p.waitForTimeout(250);
 const step=m=>console.log('✓',m);
 const a=await device('a');
 await a.goto(URL0);await wait(a);await a.click('[data-action=language]');await wait(a);
+assert.ok(await a.$('.lp-title'),'first-time visitors see the landing page');assert.equal((await a.$$('.lp-spine')).length,7,'seven volumes on the shelf');await a.click('.lp-spine[data-value="2"]');assert.match(await text(a,'.lp-detail'),/IP Routing/);await a.click('.lp-bar [data-mode=signin]');await wait(a);step('landing page with the volume shelf');
 assert.ok(await a.$('.segmented button.on[data-mode=signin]'));await a.shot('01-signin');step('sign-in screen with tabs');
 await a.click('[data-action=auth-mode][data-mode=signup]');await wait(a);await a.shot('02-signup');
 await a.fill('#f-email','not-an-email');await a.fill('#f-password','abc');await a.click('.auth-submit');
