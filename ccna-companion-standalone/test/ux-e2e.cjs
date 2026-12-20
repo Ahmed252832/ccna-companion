@@ -93,6 +93,38 @@ const step = m => console.log('✓', m);
   await p.click('[data-action=mock-exit]').catch(() => {});
   step('mock: arrow keys, styled finish dialog, Escape cancels');
 
+  // Practice tools: subnetting trainer and IOS command practice
+  await p.click('[data-tab=practice]');
+  await p.click('[data-tool=open-subnet]');
+  await p.click('[data-tool=subnet-start][data-value=practice]');
+  for (let i = 0; i < 4; i++) {
+      if (await p.$('[data-tool=subnet-yesno]')) await p.keyboard.press('y'); else { await p.fill('#subnet-input', '1.2.3.4'); await p.keyboard.press('Enter'); }
+    assert.ok(await p.$('.tool-feedback'), 'subnet feedback shown');
+    assert.ok(await p.$('.tool-steps li'), 'step-by-step explanation shown');
+    await p.keyboard.press('Enter');
+  }
+  await p.click('[data-tool=open-subnet]');
+  assert.match(await p.textContent('.tool-stats'), /4/);
+  await p.click('[data-tool=close]');
+  await p.click('[data-tool=open-cli]');
+  await p.click('[data-tool=cli-start]');
+  const task = await p.textContent('.tool-task');
+  await p.fill('#cli-input', 'zzz'); await p.keyboard.press('Enter');
+  assert.match(await p.textContent('.tool-feedback'), /Not quite/);
+  await p.keyboard.press('Enter');
+  await p.click('[data-tool=cli-reveal]');
+  assert.match(await p.textContent('.tool-feedback'), /Answer shown/);
+  await p.click('[data-tool=open-cli]'); await p.click('[data-tool=cli-ref]');
+  await p.fill('#cli-search', 'bpduguard');
+  assert.equal((await p.$$('.ref-item')).length, 1, 'reference search narrows to one command');
+  const overflow = await p.$eval('.ref-item', el => el.scrollWidth > el.clientWidth + 1);
+  assert.equal(overflow, false, 'reference commands fit the card');
+  await p.click('[data-tool=open-cli]'); await p.click('[data-tool=close]');
+  await p.click('[data-action=start-quiz][data-mode=mixed]');
+  assert.ok(await p.$('[data-action=end-quiz]') || await p.$('[data-action=reveal-answer]'), 'starting a quiz leaves the tool');
+  while (await p.$('[data-action=end-quiz]')) { await p.click('[data-action=end-quiz]'); await p.waitForTimeout(60); }
+  step('subnetting trainer, IOS command practice and reference');
+
   // Reset uses a danger dialog
   await p.click('[data-tab=settings]'); await p.click('[data-action=reset]');
   assert.ok(await p.$('.modal .danger-btn')); await p.click('.modal [data-modal=no]');
@@ -110,5 +142,5 @@ const step = m => console.log('✓', m);
 
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
-  console.log('UX E2E passed: setup wizard, desktop layout, compact rows, search, keyboard shortcuts, dialogs, offline.');
+  console.log('UX E2E passed: setup wizard, desktop layout, compact rows, search, keyboard shortcuts, practice tools, dialogs, offline.');
 })().catch(error => { console.error('FAILED:', error.message); process.exit(1); });
