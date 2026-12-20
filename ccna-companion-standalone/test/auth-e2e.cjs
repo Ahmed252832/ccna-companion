@@ -13,7 +13,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));URL0=`http://127.0.0.1:${se
 const b=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
 async function device(name){const ctx=await b.newContext({viewport:{width:412,height:860}});await ctx.route('https://nobfupbkdhdpuwpgwvpz.supabase.co/**',mock.route);await ctx.route(/youtube|netlify|cisco/,r=>r.abort());const page=await ctx.newPage();page.errs=[];page.on('pageerror',e=>page.errs.push(e.message));page.on('dialog',d=>d.accept());page.shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}.png`});};return page;}
 const text=async(p,s)=>(await p.textContent(s))||'';
-const finishSetup=async p=>{await p.click('[data-action=wizard-next]');await p.click('[data-action=wizard-next]');await p.click('.wizard-submit');};
+const finishSetup=async p=>{await p.click('[data-action=wizard-next]');await p.click('[data-action=wizard-next]');await p.click('.wizard-submit');await p.waitForTimeout(700);if(await p.isVisible('[data-tour=skip]'))await p.click('[data-tour=skip]');};
 const wait=p=>p.waitForTimeout(250);
 const step=m=>console.log('✓',m);
 const a=await device('a');
