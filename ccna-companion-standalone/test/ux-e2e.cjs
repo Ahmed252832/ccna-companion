@@ -39,6 +39,9 @@ const step = m => console.log('✓', m);
   await p.click('[data-action=wizard-next]'); await p.click('[data-action=wizard-next]');
   assert.ok(await p.isVisible('.wizard-submit'));
   await p.click('.wizard-submit'); await p.waitForTimeout(300);
+  await p.waitForSelector('.tour-tip', {timeout: 3000});
+  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  assert.ok(!(await p.isVisible('.tour-tip')), 'Escape closes the tour');
   assert.match(await p.textContent('#timer-value'), /45:00/, 'values from every step are saved');
   step('three-step setup wizard (Enter advances, Back works, all steps saved)');
 
@@ -125,6 +128,29 @@ const step = m => console.log('✓', m);
   while (await p.$('[data-action=end-quiz]')) { await p.click('[data-action=end-quiz]'); await p.waitForTimeout(60); }
   step('subnetting trainer, IOS command practice and reference');
 
+
+  // Network lab: configure a router and ping
+  await p.click('[data-tab=practice]'); await p.click('[data-lab=open-list]');
+  assert.equal((await p.$$('[data-lab=open]')).length, 5, 'five labs listed');
+  await p.click('[data-lab=open][data-value=first-link]');
+  for (const c of ['en', 'conf t', 'hostname R1', 'int g0/0', 'ip add 192.168.1.1 255.255.255.0']) { await p.fill('#lab-input', c); await p.press('#lab-input', 'Enter'); }
+  await p.fill('#lab-input', 'do show ip int br'); await p.press('#lab-input', 'Enter');
+  assert.match(await p.textContent('#lab-log'), /administratively down/, 'show command reflects config');
+  await p.fill('#lab-input', 'no sh'); await p.press('#lab-input', 'Enter');
+  await p.fill('#lab-ping-to', '192.168.1.1'); await p.click('[data-lab=ping]'); await p.waitForTimeout(300);
+  assert.equal((await p.$$('.lab-objectives li.met')).length, 4, 'all lab objectives met');
+  assert.ok(await p.isVisible('.celebrate-card'), 'lab completion is celebrated');
+  const xp = await p.evaluate(() => CCNA_GAMIFY._test.totalXp(CCNA_GAMIFY._test.parts()));
+  assert.ok(xp >= 120, 'lab adds XP');
+  await p.click('[data-lab=list]'); await p.click('[data-lab=close]');
+  // Achievements
+  await p.click('[data-tab=today]'); assert.ok(await p.isVisible('.xp-card'), 'XP card on Today');
+  await p.click('[data-gam=open]'); assert.ok((await p.$$('.badge-grid .badge')).length >= 20, 'badge grid');
+  await p.click('[data-gam=goal][data-value="100"]');
+  assert.equal(await p.evaluate(() => state.gamify.goal), 100, 'daily goal changes');
+  await p.click('[data-gam=close]');
+  step('network lab, XP, celebrations and achievements');
+
   // Reset uses a danger dialog
   await p.click('[data-tab=settings]'); await p.click('[data-action=reset]');
   assert.ok(await p.$('.modal .danger-btn')); await p.click('.modal [data-modal=no]');
@@ -142,5 +168,5 @@ const step = m => console.log('✓', m);
 
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
-  console.log('UX E2E passed: setup wizard, desktop layout, compact rows, search, keyboard shortcuts, practice tools, dialogs, offline.');
+  console.log('UX E2E passed: setup wizard, desktop layout, compact rows, search, keyboard shortcuts, practice tools, first-run tour, network labs, XP and badges, dialogs, offline.');
 })().catch(error => { console.error('FAILED:', error.message); process.exit(1); });

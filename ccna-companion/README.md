@@ -2,6 +2,12 @@
 
 An Android study planner for a CSE student using Jeremy's IT Lab's CCNA v1.1 playlist while tracking the published CCNA v2.0 additions. All project files live under E:\CCNA-Companion.
 
+## New in 3.14
+
+- **Network labs** (Practice → Network labs): five hands-on labs on a live topology — bring up a router link, separate departments with VLANs, connect two LANs with static routes, let OSPF find the routes, and lock down a router with SSH. Type real IOS commands into each device's console (user, privileged, config, interface, router, VLAN and line modes; abbreviations, the `do` prefix, Tab completion and ↑/↓ history). `show ip interface brief`, `show ip route`, `show running-config`, `show vlan brief` and `show ip ospf neighbor` reflect what you configured. Ping between devices: the packet animates along its path, and a failed ping explains the hop and the reason. Objectives tick off live.
+- **XP, levels and badges**: lessons, quizzes, mock exams, practice tools and labs earn XP. Climb from Cable Rookie to Network Architect, fill a daily XP goal ring (30/60/100/150), see the last 7 days and where your XP comes from, and unlock 21 badges. Level-ups, badges and goals are celebrated with a short animation (it respects reduced-motion settings).
+- **Premium look**: a first-run tour, smoother screen transitions, a wide two-column lab layout on desktop, and polished dark mode for every new screen. Existing users keep their progress and their earned badges appear quietly, without a burst of pop-ups.
+
 ## New in 3.13
 
 - **Subnetting trainer** (Practice → Practice tools): unlimited random IPv4 questions on network and broadcast addresses, first and last usable hosts, host counts, masks, prefixes, wildcard masks, the smallest subnet for a number of hosts, and whether two hosts share a subnet. Every answer comes with step-by-step working using the block-size method. Practice mode keeps a streak; the 10-question timed sprint saves your best score and time. Choose last-octet (/24–/30) or all prefixes (/8–/30).
