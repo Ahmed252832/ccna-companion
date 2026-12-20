@@ -131,7 +131,7 @@ const step = m => console.log('✓', m);
 
   // Network lab: configure a router and ping
   await p.click('[data-tab=practice]'); await p.click('[data-lab=open-list]');
-  assert.equal((await p.$$('[data-lab=open]')).length, 5, 'five labs listed');
+  assert.equal((await p.$$('[data-lab=open]')).length, 11, 'eleven labs listed');
   await p.click('[data-lab=open][data-value=first-link]');
   for (const c of ['en', 'conf t', 'hostname R1', 'int g0/0', 'ip add 192.168.1.1 255.255.255.0']) { await p.fill('#lab-input', c); await p.press('#lab-input', 'Enter'); }
   await p.fill('#lab-input', 'do show ip int br'); await p.press('#lab-input', 'Enter');
@@ -151,6 +151,49 @@ const step = m => console.log('✓', m);
   await p.click('[data-gam=close]');
   step('network lab, XP, celebrations and achievements');
 
+
+  // v3.15: search, readiness, smart review, saved questions, grades, text size, resume
+  await p.click('[data-tab=today]');
+  await p.keyboard.press('/');
+  await p.waitForSelector('#srch-input');
+  await p.fill('#srch-input', 'nat');
+  assert.ok(await p.$('#srch [data-ux=lab][data-value=nat]'), 'search finds the NAT lab');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.$('#srch'), null, 'Escape closes search');
+  await p.click('[data-ux=search]'); await p.fill('#srch-input', 'pat');
+  await p.click('#srch [data-ux=lab][data-value=nat]');
+  assert.match(await p.textContent('.lab-card h2'), /PAT/, 'search result opens the lab');
+  await p.click('.dev-tabs [data-value=R1]'); await p.fill('#lab-input', 'enable'); await p.press('#lab-input', 'Enter');
+  await p.click('[data-tab=today]');
+  assert.match(await p.textContent('.resume-card'), /Continue lab: Share one public address/, 'resume card offers the lab');
+  await p.click('.resume-card [data-ux=lab]');
+  assert.match(await p.textContent('#lab-log'), /Restored your saved configuration/, 'lab resumes from saved config');
+  await p.click('[data-tab=today]');
+  assert.ok(await p.isVisible('.ready-card'), 'readiness card on Today');
+  await p.click('[data-ready=open]');
+  assert.equal((await p.$$('.domain-row')).length, 5, 'five exam domains');
+  await p.click('[data-ready=close]');
+  await p.click('[data-tab=practice]');
+  if (await p.$('[data-lab=list]')) { await p.click('[data-lab=list]'); await p.click('[data-lab=close]'); }
+  assert.ok(await p.isVisible('.review-hub'), 'review hub replaces the old due card');
+  assert.equal((await p.$$('.fc-col')).length, 7, '7-day forecast');
+  await p.click('[data-action=start-quiz][data-mode=mixed]');
+  await p.click('[data-action=toggle-save]');
+  assert.ok(await p.isVisible('#q-note'), 'saving a question opens a note box');
+  await p.fill('#q-note', 'my note'); await p.waitForTimeout(500);
+  assert.equal(Object.values(await p.evaluate(() => state.saved))[0].note, 'my note');
+  if (await p.$('[data-action=reveal-answer]')) { await p.click('[data-action=reveal-answer]'); assert.equal((await p.$$('[data-action=grade-flash]')).length, 4, 'four grades'); await p.click('[data-action=grade-flash][data-grade=again]'); }
+  else { await p.click('[data-action=choose-answer]'); await p.click('[data-action=check-answer]'); }
+  while (await p.$('[data-action=end-quiz]')) { await p.click('[data-action=end-quiz]'); await p.waitForTimeout(60); }
+  await p.click('[data-rv=open][data-value=saved]');
+  assert.match(await p.textContent('.rv-list'), /my note/, 'saved list shows the note');
+  await p.click('[data-rv=close]');
+  await p.click('[data-tab=settings]'); await p.click('[data-ux=text][data-value="1.25"]');
+  assert.equal(await p.evaluate(() => document.body.style.zoom), '1.25', 'text size applies');
+  await p.click('[data-ux=text][data-value="1"]');
+  assert.equal(await p.evaluate(() => document.body.style.zoom), '', 'default text size');
+  step('search, resume, readiness, smart review, saved notes, grades, text size');
+
   // Reset uses a danger dialog
   await p.click('[data-tab=settings]'); await p.click('[data-action=reset]');
   assert.ok(await p.$('.modal .danger-btn')); await p.click('.modal [data-modal=no]');
@@ -168,5 +211,5 @@ const step = m => console.log('✓', m);
 
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
-  console.log('UX E2E passed: setup wizard, desktop layout, compact rows, search, keyboard shortcuts, practice tools, first-run tour, network labs, XP and badges, dialogs, offline.');
+  console.log('UX E2E passed: setup wizard, desktop layout, compact rows, search, keyboard shortcuts, practice tools, first-run tour, network labs, XP and badges, search, readiness, smart review, text size, dialogs, offline.');
 })().catch(error => { console.error('FAILED:', error.message); process.exit(1); });

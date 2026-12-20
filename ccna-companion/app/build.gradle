@@ -11,8 +11,8 @@ android {
         applicationId 'com.ccnacompanion.app'
         minSdk 26
         targetSdk 34
-        versionCode((System.getenv('CI_VERSION_CODE') ?: '19').toInteger())
-        versionName '3.14'
+        versionCode((System.getenv('CI_VERSION_CODE') ?: '20').toInteger())
+        versionName '3.15'
     }
     signingConfigs {
         if (ciKeystore) {

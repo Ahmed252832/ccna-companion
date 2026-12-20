@@ -210,11 +210,13 @@
     const step = TOUR[tourStep], target = document.querySelector(step.sel);
     const spot = box.querySelector('.tour-spot'), tip = box.querySelector('.tour-tip');
     if (!target) { spot.style.cssText = 'display:none'; tip.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%)'; return; }
-    const r = target.getBoundingClientRect(), pad = 8;
+    // With the text-size setting the body is zoomed; convert viewport pixels to zoomed CSS pixels.
+    const z = parseFloat(document.body.style.zoom) || 1, raw = target.getBoundingClientRect(), pad = 8;
+    const r = {left: raw.left / z, top: raw.top / z, width: raw.width / z, height: raw.height / z, bottom: raw.bottom / z}, W = innerWidth / z, H = innerHeight / z;
     spot.style.cssText = `display:block;left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
-    const tipW = Math.min(340, innerWidth - 24), below = r.bottom + 14 + 180 < innerHeight;
-    const left = Math.max(12, Math.min(innerWidth - tipW - 12, r.left + r.width / 2 - tipW / 2));
-    tip.style.cssText = `width:${tipW}px;left:${left}px;${below ? `top:${r.bottom + 14}px` : `bottom:${innerHeight - r.top + 14}px`}`;
+    const tipW = Math.min(340, W - 24), below = r.bottom + 14 + 180 < H;
+    const left = Math.max(12, Math.min(W - tipW - 12, r.left + r.width / 2 - tipW / 2));
+    tip.style.cssText = `width:${tipW}px;left:${left}px;${below ? `top:${r.bottom + 14}px` : `bottom:${H - r.top + 14}px`}`;
   }
   function showTour(i) {
     tourStep = i;
@@ -275,7 +277,7 @@
   }
 
   window.CCNA_GAMIFY = {
-    active: () => view === 'achievements', render: renderAchievements, todayCard, celebrate, reset: () => { view = null; },
+    active: () => view === 'achievements', render: renderAchievements, todayCard, celebrate, reset: () => { view = null; }, open: () => { view = 'achievements'; },
     _test: {levelOf, xpForLevel, parts, totalXp, BADGES, context}
   };
 })();
