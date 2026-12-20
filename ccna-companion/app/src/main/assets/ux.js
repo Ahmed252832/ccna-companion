@@ -155,6 +155,20 @@
     return html;
   }
 
+  function settingsSections(group) {
+    const out = [], v = textSize();
+    if (group === 'display') out.push({id: 'text-size-card', title: t('text'), desc: t('textNote'), body: `<div class="row wrap size-row">${SIZES.map((s, i) => `<button class="${s === v ? 'primary' : 'plain'}" data-ux="text" data-value="${s}" aria-pressed="${s === v}" style="font-size:${Math.round(14 * s)}px">${h(t('sizes')[i])}</button>`).join('')}</div>`});
+    if (group === 'app') {
+      if (isWeb()) {
+        const inst = standalone() ? `<p class="muted">✓ ${h(t('installed'))}</p>` : deferredPrompt ? `<button class="primary" data-ux="install">📲 ${h(t('installBtn'))}</button>` : isIOS() ? `<p class="note">${h(t('iosNote'))}</p>` : '';
+        if (inst) out.push({title: t('install'), desc: t('installNote'), body: inst});
+        if (!/iphone|ipad|ipod/i.test(navigator.userAgent || '')) out.push({title: t('android'), desc: t('androidNote'), body: `<button class="secondary" data-action="open" data-url="${APK}">⬇ ${h(t('androidBtn'))}</button>`});
+      }
+      out.push({title: t('keys'), desc: '', body: `<dl class="key-list">${t('keyList').map(([k, d]) => `<dt><kbd>${h(k)}</kbd></dt><dd>${h(d)}</dd>`).join('')}</dl>`});
+    }
+    return out;
+  }
+
   // ---------- events ----------
   const go = fn => { closeSearch(); fn(); render(); window.scrollTo?.(0, 0); };
   const resetViews = () => { window.CCNA_TOOLS?.reset?.(); window.CCNA_LABS?.reset?.(); window.CCNA_REVIEW?.reset?.(); window.CCNA_READY?.reset?.(); window.CCNA_GAMIFY?.reset?.(); try { quiz = null; } catch (e) {} };
@@ -205,5 +219,5 @@
   render = function () { const r = baseRender.apply(this, arguments); applySize(); return r; };
   applySize();
 
-  window.CCNA_UX = {resumeCard, settingsCards, openSearch, closeSearch, applySize, _test: {results, index, textSize}};
+  window.CCNA_UX = {resumeCard, settingsCards, settingsSections, openSearch, closeSearch, applySize, _test: {results, index, textSize}};
 })();

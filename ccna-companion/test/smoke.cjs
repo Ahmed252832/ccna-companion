@@ -188,7 +188,7 @@ click({action:'open-card',id:'v2-ai'});
 assert.match(nodes.app.innerHTML,/Agentic AI/);
 click({action:'tab',tab:'settings'});
 click({action:'theme',theme:'dark'});
-assert.equal(nodes.app.innerHTML.includes('aria-pressed="true">☾'),true);
+assert.equal(nodes.app.innerHTML.includes('data-theme="dark" aria-pressed="true"'),true);
 assert.equal(context.document.documentElement.dataset.theme,'dark');
 assert.equal(JSON.parse(storage.get('ccna-state')).target,'');
 const saved = storage.get('ccna-state');

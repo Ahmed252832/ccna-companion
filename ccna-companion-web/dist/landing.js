@@ -5,7 +5,7 @@
   'use strict';
   const T = {
     en: {
-      edition: 'CCNA 200-301 v2.0 · Edition 2026', signIn: 'Sign in', start: 'Start studying free', android: 'Android app',
+      edition: 'CCNA 200-301 v2.0 · Edition 2026', yourShelf: 'Your shelf', shelfMine: 'Your progress in each volume · tap one to open', ready: 'ready', labsWord: 'labs', due: 'due', mastered: 'mastered', backApp: '← Back to the app', cont: 'Continue studying', ctaIn: 'Pick up your next volume.', ctaInText: 'Your progress is saved to your account, on the web and in the Android app.', signIn: 'Sign in', start: 'Start studying free', android: 'Android app',
       eyebrow: 'A free study companion · Bangla and English',
       title: 'Pass the CCNA, one volume at a time.',
       lede: 'A complete study plan for Cisco’s CCNA: 80 lessons in order, practice that adapts to you, hands-on router and switch labs, and timed mock exams. Free, in Bangla and English, on the web and Android.',
@@ -32,7 +32,7 @@
       ]
     },
     bn: {
-      edition: 'CCNA 200-301 v2.0 · সংস্করণ ২০২৬', signIn: 'লগইন', start: 'বিনামূল্যে পড়া শুরু করো', android: 'Android অ্যাপ',
+      edition: 'CCNA 200-301 v2.0 · সংস্করণ ২০২৬', yourShelf: 'তোমার তাক', shelfMine: 'প্রতিটি খণ্ডে তোমার অগ্রগতি · খুলতে একটিতে ট্যাপ করো', ready: 'প্রস্তুত', labsWord: 'ল্যাব', due: 'বাকি', mastered: 'আয়ত্তে', backApp: '← অ্যাপে ফিরে যাও', cont: 'পড়া চালিয়ে যাও', ctaIn: 'পরের খণ্ডটি হাতে নাও।', ctaInText: 'তোমার অগ্রগতি তোমার অ্যাকাউন্টে সেভ থাকে, ওয়েবে আর Android অ্যাপে।', signIn: 'লগইন', start: 'বিনামূল্যে পড়া শুরু করো', android: 'Android অ্যাপ',
       eyebrow: 'বিনামূল্যের পড়ার সঙ্গী · বাংলা ও ইংরেজি',
       title: 'CCNA পাস করো, এক খণ্ড এক খণ্ড করে।',
       lede: 'Cisco CCNA-র পূর্ণ পড়ার পরিকল্পনা: ক্রম অনুযায়ী ৮০টি অধ্যায়, তোমার মতো করে মানিয়ে নেওয়া অনুশীলন, রাউটার ও সুইচের হাতে-কলমে ল্যাব, আর সময়ভিত্তিক মক পরীক্ষা। বিনামূল্যে, বাংলা ও ইংরেজিতে, ওয়েব আর Android-এ।',
@@ -67,7 +67,8 @@
   const HEIGHTS = [86, 74, 80, 92, 77, 84, 89];
   const APK = 'https://github.com/Ahmed252832/ccna-companion/releases/latest/download/CCNA-Companion.apk';
   const isWeb = () => typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
-  let dismissed = false, open = -1;
+  let dismissed = false, open = -1, inApp = false;
+  const signedIn = () => typeof accountInfo !== 'undefined' && (accountInfo.signedIn || !accountInfo.enabled) && typeof state !== 'undefined' && state.ready;
   const seen = () => { try { return localStorage.getItem('ccna-landing-seen') === '1'; } catch (e) { return false; } };
   const markSeen = () => { dismissed = true; try { localStorage.setItem('ccna-landing-seen', '1'); } catch (e) {} };
 
@@ -93,14 +94,14 @@
   }
 
   function renderLanding() {
-    const c = counts(), vols = t('vols');
+    const c = counts(), vols = t('vols'), mine = inApp && signedIn();
     const qRounded = c.questions >= 1000 ? `${num(Math.floor(c.questions / 100) * 100)}+` : num(c.questions);
     return `<div class="lp">
-      <header class="lp-bar"><span class="lp-mark">${typeof ICON !== 'undefined' ? ICON.logo : ''}<span>CCNA Companion</span></span><span class="lp-edition">${h(t('edition'))}</span><span class="lp-bar-actions"><button class="lp-link" data-action="language">${state.lang === 'bn' ? 'English' : 'বাংলা'}</button><button class="lp-link strong" data-action="auth-mode" data-mode="signin">${h(t('signIn'))}</button></span></header>
+      <header class="lp-bar"><span class="lp-mark">${typeof ICON !== 'undefined' ? ICON.logo : ''}<span>CCNA Companion</span></span><span class="lp-edition">${h(t('edition'))}</span><span class="lp-bar-actions"><button class="lp-link" data-action="language">${state.lang === 'bn' ? 'English' : 'বাংলা'}</button>${mine ? `<button class="lp-link strong" data-landing="exit">${h(t('backApp'))}</button>` : `<button class="lp-link strong" data-action="auth-mode" data-mode="signin">${h(t('signIn'))}</button>`}</span></header>
       <section class="lp-hero">
         <p class="lp-eyebrow">${h(t('eyebrow'))}</p>
         <h1 class="lp-title">${h(t('title'))}</h1>
-        <div class="lp-hero-row"><p class="lp-lede">${h(t('lede'))}</p><div class="lp-cta"><button class="lp-btn primary-lp" data-action="auth-mode" data-mode="signup">${h(t('start'))} →</button><button class="lp-btn ghost-lp" data-action="auth-mode" data-mode="signin">${h(t('signIn'))}</button><button class="lp-btn ghost-lp" data-action="open" data-url="${APK}">⬇ ${h(t('android'))}</button></div></div>
+        <div class="lp-hero-row"><p class="lp-lede">${h(t('lede'))}</p><div class="lp-cta">${mine ? `<button class="lp-btn primary-lp" data-landing="exit-today">${h(t('cont'))} →</button>` : `<button class="lp-btn primary-lp" data-action="auth-mode" data-mode="signup">${h(t('start'))} →</button><button class="lp-btn ghost-lp" data-action="auth-mode" data-mode="signin">${h(t('signIn'))}</button>`}${isWeb() ? `<button class="lp-btn ghost-lp" data-action="open" data-url="${APK}">⬇ ${h(t('android'))}</button>` : ''}</div></div>
       </section>
       <section class="lp-shelf-wrap" aria-label="${h(t('shelf'))}">
         <div class="lp-shelf-head"><p class="lp-eyebrow">${h(t('shelf'))}</p><p class="lp-note">${h(t('shelfNote'))}</p></div>
@@ -110,17 +111,42 @@
       </section>
       <section class="lp-stats">${[c.lessons, qRounded, c.labs, c.mock].map((n, i) => `<div><strong>${typeof n === 'number' ? num(n) : n}</strong><span>${h(t('stats')[i])}</span></div>`).join('')}</section>
       <section class="lp-feats"><p class="lp-eyebrow">${h(t('features'))}</p>${t('feats').map(([title, text], i) => `<article class="lp-feat"><span class="lp-feat-num">${num(String(i + 1).padStart(2, '0'))} ${t('of')} ${num('05')}</span><h3>${h(title)}</h3><p>${h(text)}</p></article>`).join('')}</section>
-      <section class="lp-final"><h2>${h(t('cta'))}</h2><p>${h(t('ctaText'))}</p><div class="lp-cta"><button class="lp-btn primary-lp" data-action="auth-mode" data-mode="signup">${h(t('start'))} →</button><button class="lp-btn ghost-lp" data-action="auth-mode" data-mode="signin">${h(t('signIn'))}</button></div></section>
+      <section class="lp-final"><h2>${h(t(mine ? 'ctaIn' : 'cta'))}</h2><p>${h(t(mine ? 'ctaInText' : 'ctaText'))}</p><div class="lp-cta">${mine ? `<button class="lp-btn primary-lp" data-landing="exit-today">${h(t('cont'))} →</button>` : `<button class="lp-btn primary-lp" data-action="auth-mode" data-mode="signup">${h(t('start'))} →</button><button class="lp-btn ghost-lp" data-action="auth-mode" data-mode="signin">${h(t('signIn'))}</button>`}</div></section>
       <footer class="lp-foot"><p>${h(t('fine'))}</p></footer>
     </div>`;
   }
 
+  function shelfCard() {
+    const r = window.CCNA_READY?.compute?.();
+    if (!r) return '';
+    const labs = window.CCNA_LABS?.all?.() || [], labsDone = labs.filter(l => l.done).length;
+    const rc = window.CCNA_REVIEW?._test?.counts?.() || {mastered: 0, learning: 0};
+    const due = typeof dueQuestions === 'function' ? dueQuestions().length : 0;
+    const vals = [...r.domains.map(d => ({p: Math.round(d.score * 100), label: `${num(Math.round(d.score * 100))}% ${t('ready')}`})),
+      {p: labs.length ? Math.round(labsDone / labs.length * 100) : 0, label: `${num(labsDone)}/${num(labs.length)} ${t('labsWord')}`},
+      {p: rc.mastered + rc.learning ? Math.round(rc.mastered / (rc.mastered + rc.learning) * 100) : 0, label: due ? `${num(due)} ${t('due')}` : `${num(rc.mastered)} ${t('mastered')}`}];
+    return `<section class="card shelf-card"><div class="lp-shelf-head"><p class="lp-eyebrow">${h(t('yourShelf'))}</p><p class="lp-note">${h(t('shelfMine'))}</p></div>
+      <div class="lp-shelf mine" role="list">${t('vols').map(([short], i) => `<button class="lp-spine ${i === 2 ? 'light' : ''}" role="listitem" style="--spine:var(--vol${i + 1});--h:${HEIGHTS[i]}%;--p:${Math.max(0, Math.min(100, vals[i].p))}%" data-shelf="vol" data-value="${i}" aria-label="${h(`${t('vol')} ${ROMAN[i]}: ${short}, ${vals[i].label}`)}"><span class="lp-fill" aria-hidden="true"></span><span class="lp-frame" aria-hidden="true"></span><span class="lp-motif m${i}" aria-hidden="true"></span><span class="lp-spine-text"><small>${t('vol')} ${ROMAN[i]}</small><strong class="${short.length > 12 ? 'long' : ''}">${h(short)}</strong><em>${h(vals[i].label)}</em></span></button>`).join('')}</div><div class="lp-ground" aria-hidden="true"></div></section>`;
+  }
   document.addEventListener('click', event => {
+    const sh = event.target.closest?.('[data-shelf]');
+    if (sh) {
+      const i = Number(sh.dataset.value);
+      for (const m of [window.CCNA_TOOLS, window.CCNA_LABS, window.CCNA_REVIEW, window.CCNA_GAMIFY]) m?.reset?.();
+      if (i < 5) { tab = 'today'; window.CCNA_READY?.open?.(); render(); setTimeout(() => { const row = document.querySelectorAll('.domain-row')[i]; if (row) { row.open = true; row.scrollIntoView?.({behavior: 'smooth', block: 'center'}); } }, 40); return; }
+      if (i === 5) { tab = 'practice'; window.CCNA_LABS?.open?.(); }
+      else tab = 'practice';
+      render(); window.scrollTo?.(0, 0);
+      return;
+    }
     const el = event.target.closest?.('[data-landing]');
     if (el) {
       const a = el.dataset.landing;
       if (a === 'vol') { const i = Number(el.dataset.value); open = open === i ? -1 : i; render_(); if (open >= 0) setTimeout(() => document.querySelector('.lp-detail')?.scrollIntoView?.({behavior: 'smooth', block: 'nearest'}), 30); }
       else if (a === 'close') { open = -1; render_(); }
+      else if (a === 'about') { inApp = true; open = -1; tab = 'settings'; render_(); window.scrollTo?.(0, 0); }
+      else if (a === 'exit') { inApp = false; render_(); window.scrollTo?.(0, 0); }
+      else if (a === 'exit-today') { inApp = false; tab = 'today'; render_(); window.scrollTo?.(0, 0); }
       else if (a === 'show') { dismissed = false; try { localStorage.removeItem('ccna-landing-seen'); } catch (e) {} open = -1; render_(); window.scrollTo?.(0, 0); }
       return;
     }
@@ -132,6 +158,7 @@
   window.CCNA_LANDING = {
     active: () => isWeb() && !dismissed && !seen() && typeof accountInfo !== 'undefined' && !accountInfo.signedIn && !accountInfo.recovery,
     available: () => isWeb(),
+    inApp: () => inApp && signedIn(), exitApp: () => { inApp = false; }, shelfCard,
     render: renderLanding
   };
   // app.js draws its first screen before this file loads; redraw once so first-time visitors see the landing page.

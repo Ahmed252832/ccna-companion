@@ -82,11 +82,13 @@
     if (!form || document.getElementById('web-backup')) return;
     const section = document.createElement('section');
     section.id = 'web-backup';
-    section.className = 'card';
+    const host = form.closest && form.closest('.set-sec');
+    section.className = host ? 'set-sub' : 'card';
     section.innerHTML = state.lang === 'bn'
       ? '<h2>প্রগ্রেসের ব্যাকআপ</h2><p class="subtle">অন্য ওয়েব ঠিকানায় বা ব্রাউজারে পড়া চালিয়ে যেতে ব্যাকআপ নামাও, তারপর সেখানে ইমপোর্ট করো।</p><div class="row wrap"><button class="plain" type="button" id="web-export">ব্যাকআপ নামাও</button><button class="plain" type="button" id="web-import">ব্যাকআপ ইমপোর্ট করো</button></div><input id="web-import-file" type="file" accept=".json,application/json" hidden>'
       : '<h2>Progress backup</h2><p class="subtle">Download a backup to continue studying on another web address or browser, then import it there.</p><div class="row wrap"><button class="plain" type="button" id="web-export">Download backup</button><button class="plain" type="button" id="web-import">Import backup</button></div><input id="web-import-file" type="file" accept=".json,application/json" hidden>';
-    form.parentElement.insertAdjacentElement('afterend', section);
+    if (host) { const h2 = section.querySelector('h2'); if (h2) h2.outerHTML = `<h3>${h2.textContent}</h3>`; host.querySelector('.set-body').appendChild(section); }
+    else form.parentElement.insertAdjacentElement('afterend', section);
   }
 
   function addWebReminderNote() {
